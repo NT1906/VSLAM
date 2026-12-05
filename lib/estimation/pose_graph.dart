@@ -247,6 +247,9 @@ class IncrementalMapper {
   int iterations = 0;
   double solveMs = 0;
 
+  /// The latest re-optimization (live diagnostics).
+  LmResult? lastSolve;
+
   List<Factor> get factors => List.unmodifiable(_factors);
 
   /// Adds the next keyframe. [edge] links it to the previous one (null for
@@ -318,6 +321,7 @@ class IncrementalMapper {
     solves++;
     iterations += r.iterations;
     solveMs += r.elapsedMs;
+    lastSolve = r;
   }
 }
 
@@ -335,6 +339,11 @@ class IncrementalMapper {
 ///
 /// After the first convergence a gating pass drops marker observations
 /// whose whitened residual is far above the rest and solves again.
+///
+/// [useMarkers] false (the processing screen's "markers off"): no marker
+/// factors. Mapping mode then returns the ARKit-only chain; anchoring and
+/// relocalization still use one detection for the first fix, then odometry
+/// only. Shows what the marker factors contribute.
 GraphResult optimizePoseGraph({
   required GraphInput input,
   required SlamMode mode,
@@ -342,13 +351,14 @@ GraphResult optimizePoseGraph({
   required Map<int, Pose3> initialMarkers,
   SlamConfig config = const SlamConfig(),
   bool gating = true,
+  bool useMarkers = true,
   void Function(int iteration, double cost, double lambda)? onIteration,
 }) {
   var poses = [for (final p in initialPoses) p.clone()];
   int? fixKeyframe;
   Pose3? fixWTv;
   IncrementalMapper? incremental;
-  if (mode == SlamMode.mapping) {
+  if (mode == SlamMode.mapping && useMarkers) {
     incremental = IncrementalMapper(x0: poses.first, markerSideM: input.markerSideM, config: config);
     for (final kf in input.keyframes) {
       final e = kf.index == 0 ? null : input.edges[kf.index - 1];
@@ -375,25 +385,25 @@ GraphResult optimizePoseGraph({
 
   // Marker variables and their starting values.
   final markers = <int, Pose3>{
-    if (mode == SlamMode.mapping) ...incremental!.markers,
+    if (incremental != null) ...incremental.markers,
     if (mode == SlamMode.anchoring)
       for (final e in initialMarkers.entries) e.key: e.value.clone(),
   };
-  if (mode != SlamMode.relocalization) {
+  if (mode != SlamMode.relocalization && useMarkers) {
     for (final (k, m) in usableDetections(input, config)) {
       if (m.accepted && !markers.containsKey(m.id)) markers[m.id] = poses[k] * m.cTm!;
     }
   }
   final loops = switch (mode) {
-    SlamMode.mapping => incremental!.loopClosures,
-    SlamMode.anchoring => findLoopClosures(input, poses, markers, config),
+    SlamMode.mapping => incremental?.loopClosures ?? <LoopClosure>[],
+    SlamMode.anchoring => useMarkers ? findLoopClosures(input, poses, markers, config) : <LoopClosure>[],
     SlamMode.relocalization => <LoopClosure>[],
   };
 
   final factors = <Factor>[...odometryFactors(input, config)];
   final markerFactors = <MarkerFactor>[];
   final observed = <int>{};
-  for (final (k, m) in usableDetections(input, config)) {
+  for (final (k, m) in useMarkers ? usableDetections(input, config) : const <(int, MarkerObservation)>[]) {
     final fixed = mode == SlamMode.relocalization;
     if (fixed ? !initialMarkers.containsKey(m.id) : !markers.containsKey(m.id)) continue;
     final f = markerFactor(k, m, input.intrinsics[k], input.markerSideM, config, fixedPose: fixed ? initialMarkers[m.id] : null);
@@ -449,7 +459,11 @@ GraphResult optimizePoseGraph({
     incrementalIterations: incremental?.iterations ?? 0,
     incrementalMs: incremental?.solveMs ?? 0,
     poses: problem.values.poses,
-    markers: mode == SlamMode.relocalization ? Map.of(initialMarkers) : problem.values.markers,
+    // Relocalization, and anchoring without marker factors: the known
+    // poses, unchanged.
+    markers: mode == SlamMode.relocalization || (mode == SlamMode.anchoring && !useMarkers)
+        ? Map.of(initialMarkers)
+        : problem.values.markers,
     first: first,
     second: second,
     gated: gated,

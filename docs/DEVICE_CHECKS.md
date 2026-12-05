@@ -397,3 +397,30 @@ the phone (saved in WP4).
 3. Session screen of `wp6-repeat` → Optimize → Anchoring: <room>.
    Expected: card with Known markers `ground_truth/<room>.json`, a first
    fix, Gated none or a few.
+
+## WP7: map view and interface
+
+The map view, processing screen, live mapper and diagnostics are tested on
+the Mac (`test/map_view_test.dart`, `test/live_mapping_test.dart`). What
+only the phone can show: how smooth the live map is and how long a live
+re-optimization takes there. Can be done in the same recording as 6.1 (then
+leave "Relocalize against map" at None for this part, since a chosen map
+replaces the live mapping view) or during the closed-loop experiment.
+
+### 7.1 Live map and diagnostics (about 3 minutes)
+
+1. Settings row: Relocalize against map **None**. Press Start, hold still
+   about 5 s.
+2. Tap the map icon (top bar). Walk slowly once around the room looking at
+   the markers, and come back to the first one.
+   Expected: the solid line grows as you walk, markers appear with their IDs;
+   when the first marker is seen again the line jumps slightly (loop
+   closure) and the note under the map counts it. No freezing.
+3. Back, open the heart icon (Diagnostics). Expected: "Live graph" shows the
+   last re-optimization time (report it), "Markers in view" lists IDs.
+4. Stop. Session screen → Optimize → Process → Map.
+   Expected: the optimized line and the dashed ARKit line, markers with
+   facing ticks; tapping a marker shows its pose.
+
+Report: the last re-optimization time from Diagnostics, and whether the
+live map stuttered.

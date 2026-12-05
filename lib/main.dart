@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'dataset/session_store.dart';
 import 'screens/home_screen.dart';
 import 'services/imu_service.dart';
+import 'services/live_mapping.dart';
 import 'services/live_relocalization.dart';
 import 'services/session_controller.dart';
 import 'slam/slam_service.dart';
@@ -43,6 +44,13 @@ class VslamApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (context) => LiveRelocalization(session: context.read<SessionController>(), store: store),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LiveMapping(
+            session: context.read<SessionController>(),
+            relocalization: context.read<LiveRelocalization>(),
+            store: store,
+          ),
         ),
       ],
       child: MaterialApp(

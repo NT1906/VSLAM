@@ -11,6 +11,7 @@ import '../widgets/calibration_panel.dart';
 import '../widgets/diagnostics_panel.dart';
 import '../widgets/recording_settings_sheet.dart';
 import '../widgets/sensor_status_panel.dart';
+import 'map_screen.dart';
 import 'session_detail_screen.dart';
 import 'sessions_screen.dart';
 
@@ -66,6 +67,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onPressed: () =>
                   Navigator.push<void>(context, MaterialPageRoute(builder: (_) => SessionsScreen(store: store))),
             ),
+          IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: 'Live map',
+            onPressed: () => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const LiveMapScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.monitor_heart_outlined),
             tooltip: 'Diagnostics',

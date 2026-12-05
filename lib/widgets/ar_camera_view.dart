@@ -5,10 +5,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../services/live_mapping.dart';
 import '../services/live_relocalization.dart';
 import '../services/session_controller.dart';
 import '../slam/ar_pose.dart';
 import '../slam/slam_service.dart';
+import '../slam/ar_frame.dart';
+import '../vision/aruco_detector.dart';
 import 'marker_overlay.dart';
 
 /// Live camera feed from the native AR session, with a tracking-state badge
@@ -19,13 +22,18 @@ class ArCameraView extends StatelessWidget {
 
   static const viewType = 'vslam/ar_view';
 
-  /// The app's live relocalization, when one is provided (not in some
-  /// widget tests).
-  static LiveRelocalization? _liveRelocalization(BuildContext context) {
+  /// Where live detections go: the app's live mapping (which passes them on
+  /// to relocalization), or relocalization alone; none in widget tests that
+  /// provide neither.
+  static void Function(ArFrame, FrameDetections)? _liveHandler(BuildContext context) {
     try {
-      return context.read<LiveRelocalization>();
+      return context.read<LiveMapping>().onDetections;
     } on ProviderNotFoundException {
-      return null;
+      try {
+        return context.read<LiveRelocalization>().onDetections;
+      } on ProviderNotFoundException {
+        return null;
+      }
     }
   }
 
@@ -68,7 +76,7 @@ class ArCameraView extends StatelessWidget {
                 const _NativeArView(),
                 MarkerOverlay(
                   sideM: context.select<SessionController, double>((c) => c.settings.markerSideM),
-                  onDetections: _liveRelocalization(context)?.onDetections,
+                  onDetections: _liveHandler(context),
                 ),
                 Positioned(
                   left: 8,

@@ -8,18 +8,18 @@ import 'package:vector_math/vector_math_64.dart' show Matrix3;
 import '../calibration/camera_calibration.dart';
 import '../calibration/imu_alignment.dart';
 import '../calibration/session_alignment.dart';
-import '../core/se3.dart';
 import '../dataset/sensor_event.dart';
+import '../dataset/session_files.dart';
 import '../dataset/session_reader.dart';
 import '../dataset/session_store.dart';
 import '../estimation/keyframe_selector.dart';
-import '../estimation/pose_graph.dart';
 import '../estimation/session_baselines.dart';
 import '../estimation/session_optimizer.dart';
-import '../evaluation/ground_truth.dart';
 import '../mapping/marker_map.dart';
 import '../vision/aruco_detector.dart';
 import '../vision/session_detection.dart';
+import 'map_screen.dart';
+import 'process_screen.dart';
 
 /// One saved session: metadata, measured rates and counts, the first image,
 /// and rename / export / delete.
@@ -136,62 +136,25 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   /// WP5: gyroscope check and the pose graph in mapping mode (runs Build
   /// map first when needed); writes `traj_optimized.csv`, the optimized
   /// `map.json` and `optimization.json`.
-  /// Optimize: asks for the mode when the app has ground-truth files or
-  /// saved maps (anchoring, relocalization), else runs mapping mode.
+  /// Optimize: the processing screen (mode, markers on/off, gyroscope
+  /// check, progress); shows its result here.
   Future<void> _optimize(SessionData data) async {
-    final root = widget.store.root;
-    final gts = await GroundTruthStore(root).list();
-    final maps = await MapStore(root).list();
-    if (!mounted) return;
-    var choice = const _OptimizeChoice(SlamMode.mapping);
-    if (gts.isNotEmpty || maps.isNotEmpty) {
-      final picked = await showDialog<_OptimizeChoice>(
-        context: context,
-        builder: (_) => _OptimizeDialog(groundTruths: gts, maps: maps, suggestedMap: data.meta.settings.mapRoom),
-      );
-      if (picked == null) return;
-      choice = picked;
-    }
-    await _run(() async {
-      final calibration = await CalibrationResult.load(root);
-      Map<int, Pose3>? known;
-      String? source;
-      String? frame;
-      switch (choice.mode) {
-        case SlamMode.mapping:
-          break;
-        case SlamMode.anchoring:
-          final gt = await GroundTruthStore(root).load(choice.room!);
-          known = gt.markerPoses;
-          source = 'ground_truth/${choice.room}.json';
-          frame = 'W = room frame of $source: ${gt.frame}';
-        case SlamMode.relocalization:
-          final map = await MapStore(root).load(choice.room!);
-          known = {for (final m in map.markers) m.id: m.wTm};
-          source = 'maps/${choice.room}.json';
-          frame = 'W = frame of $source: ${map.frame}';
-      }
-      final run = await processSessionOptimization(
-        data,
-        calibration: calibration,
-        mode: choice.mode,
-        knownMarkers: known,
-        knownSource: source,
-        knownFrame: frame,
-        detector: widget.detector,
-        onProgress: (f) {
-          if (mounted) setState(() => _progress = f);
-        },
-      );
-      if (mounted) {
-        setState(() {
-          _baselines = run.baselines;
-          _optimized = run;
-          _savedMap = null;
-        });
-      }
+    final run = await Navigator.push<OptimizationRun>(
+      context,
+      MaterialPageRoute(builder: (_) => ProcessScreen(store: widget.store, data: data, detector: widget.detector)),
+    );
+    if (run == null || !mounted) return;
+    setState(() {
+      _baselines = run.baselines;
+      _optimized = run;
+      _savedMap = null;
     });
   }
+
+  void _openMap(SessionData data) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => MapScreen(session: _dir, title: data.meta.settings.label)),
+      );
 
   /// Saves the optimized map when there is one, else the first-sight map,
   /// as `maps/<room>.json`.
@@ -318,6 +281,12 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                     icon: const Icon(Icons.hub_outlined),
                     label: const Text('Optimize'),
                   ),
+                  if (_baselines != null || File('${_dir.path}/${SessionFiles.results}/$trajArkitFile').existsSync())
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _openMap(data),
+                      icon: const Icon(Icons.map),
+                      label: const Text('Map'),
+                    ),
                   if (_baselines case final b?)
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _saveMap(b),
@@ -632,49 +601,3 @@ class _TextDialogState extends State<_TextDialog> {
   }
 }
 
-/// What Optimize runs: the mode and, except for mapping, the room of the
-/// ground-truth file (anchoring) or saved map (relocalization).
-class _OptimizeChoice {
-  const _OptimizeChoice(this.mode, [this.room]);
-
-  final SlamMode mode;
-  final String? room;
-}
-
-class _OptimizeDialog extends StatelessWidget {
-  const _OptimizeDialog({required this.groundTruths, required this.maps, required this.suggestedMap});
-
-  final List<String> groundTruths;
-  final List<String> maps;
-
-  /// The map the recording relocalized against live, listed first.
-  final String suggestedMap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ordered = [
-      if (maps.contains(suggestedMap)) suggestedMap,
-      for (final m in maps)
-        if (m != suggestedMap) m,
-    ];
-    Widget option(String title, String subtitle, _OptimizeChoice c) => ListTile(
-          title: Text(title),
-          subtitle: Text(subtitle),
-          onTap: () => Navigator.pop(context, c),
-        );
-    return SimpleDialog(
-      title: const Text('Optimize'),
-      children: [
-        option('Mapping', 'Markers unknown; W = first keyframe', const _OptimizeChoice(SlamMode.mapping)),
-        for (final g in groundTruths)
-          option('Anchoring: $g', 'Surveyed markers from ground_truth/$g.json; W = room frame', _OptimizeChoice(SlamMode.anchoring, g)),
-        for (final m in ordered)
-          option(
-            'Relocalization: $m',
-            'Markers fixed from maps/$m.json${m == suggestedMap ? ' (used while recording)' : ''}',
-            _OptimizeChoice(SlamMode.relocalization, m),
-          ),
-      ],
-    );
-  }
-}

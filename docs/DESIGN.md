@@ -10,10 +10,12 @@ One Flutter app on the iPhone does acquisition, storage, replay and (in later
 packages) processing and display. Native Swift code (`ios/Runner/ArPlugin.swift`)
 owns the ARKit session and CoreMotion; everything after acquisition is Dart.
 
-Processing a saved session so far: Detect markers (section 6) → Build
-map (section 7: keyframes, two baselines, first marker map) → Optimize
-(section 8: gyro check, pose graph, optimized map), in mapping, anchoring
-(section 9.4) or relocalization (section 9.3) mode.
+Processing a saved session: Detect markers (section 6) → Build map
+(section 7: keyframes, two baselines, first marker map) → Optimize, on the
+processing screen (section 10.2; gyro check, pose graph, optimized map,
+section 8) in mapping, anchoring (section 9.4) or relocalization (section
+9.3) mode → Map (section 10.1). During a recording the same keyframe and
+pose-graph code runs incrementally, with a live map (section 10.3).
 
 ```
 ARKit session ──► ArPlugin.swift ──► vslam/ar_pose   (ARKit pose, ~30 Hz)
@@ -549,7 +551,8 @@ new marker at first sight; when a placed marker is seen again after
 position), re-place the keyframe from that marker's PnP pose and re-solve
 everything so far. Detections of not-yet-placed markers wait until the
 marker is placed. Its result is the batch start; the same class is the
-incremental (live) mode of spec WP5, to be wired to live recording in WP7.
+incremental (live) mode of spec WP5, run during a recording by
+`LiveMapper` (section 10.3).
 
 ### 8.6 Gyro check (`lib/estimation/gyro_check.dart`)
 
@@ -649,7 +652,87 @@ checkpoints directly. The saved `map.json` says which file W came from.
 In both modes the "vs ARKit" row compares with ARKit's trajectory carried
 into W by the first fix (`wTv · vTc_k`).
 
-## 10. Implemented, configured, reused
+## 10. Map view, processing and diagnostics (WP7)
+
+### 10.1 Map view (`lib/mapping/map_view_data.dart`, `lib/widgets/map_painter.dart`, `lib/screens/map_screen.dart`)
+
+Top-down view of W: x to the right, y up the screen, z ignored. Drawn:
+
+- trajectories, one per layer, each switchable: **Optimized** (solid,
+  primary colour), **ARKit only** (dashed, grey), **IMU only** (dashed;
+  hidden at first because dead reckoning diverges to tens of metres and
+  would shrink everything else), **Live** (during a recording); start dot,
+  end square; the chip shows each path's length;
+- markers: a bar along the face, a tick toward the facing direction (the
+  heading of the marker's z axis) and the ID; a square for a marker lying
+  flat;
+- the live camera (dot and viewing direction), the W origin, a scale bar
+  (1, 2 or 5 × 10ⁿ, at most 30 % of the width) and W's axes.
+
+Pinch to zoom about the fingers, drag to pan, double-tap or "Fit all" to fit
+everything visible; tap a marker (24 px) for its position, facing, normal
+elevation and observation counts. Turning a layer on refits the view.
+
+Data (`loadSessionMap`): `traj_optimized.csv` and the optimized `map.json`
+when Optimize has run, else the Build map results; `traj_arkit.csv` and
+`traj_imu.csv` (in the mapping frame W0 of the baselines) are carried into
+the run's W with `w_T_mapping_w` from `optimization.json` (identity in
+mapping mode, `wTv · (w0Tv)⁻¹` from the first fix otherwise). The notes under
+the map give the mode, iterations, final cost and where W comes from.
+
+### 10.2 Processing screen (`lib/screens/process_screen.dart`)
+
+Session screen → Optimize opens it:
+
+- mode: Mapping, Anchoring (with a ground-truth file from
+  `ground_truth/`), Relocalize (with a saved map from `maps/`; preselected
+  when the recording relocalized against that map); a mode without files is
+  disabled and the screen says what it needs;
+- **Marker observations** on/off: off runs the pose graph without marker
+  factors (`optimizePoseGraph(useMarkers: false)`): mapping mode then equals
+  ARKit odometry, anchoring and relocalization use one detection for the
+  first fix and odometry after it. For comparison; `map.json` then gets the
+  first-sight map (mapping) or the known markers (other modes), so the map
+  file always matches the trajectory's frame;
+- **Gyroscope check** on/off;
+- progress: the current stage (marker detection with a progress bar,
+  gyroscope check and pose graph, writing results) and the elapsed time.
+
+The result goes back to the session screen's card; **Map** opens 10.1.
+
+### 10.3 Live incremental mapping (`lib/estimation/live_mapper.dart`, `lib/services/live_mapping.dart`)
+
+While recording, every frame the marker overlay detected goes through the
+same `KeyframeSelector` as Build map; each keyframe goes to an
+`IncrementalMapper` (section 8.5) with the calibrated intrinsics. Between
+re-optimizations the newest keyframe is placed by ARKit odometry from the
+previous estimate; the current camera pose is the last keyframe's estimate
+moved by ARKit's motion since. Fed the frames of a saved session, it gives
+the same keyframes and poses as the batch incremental pass (to 1e-9 m,
+`test/live_mapping_test.dart`). Differences from batch: no gyroscope check
+(the live path keeps no IMU samples between keyframes), and only frames the
+overlay detected on are offered (it skips frames while busy).
+
+Re-optimizations run on the UI isolate. In the simulation (149 keyframes,
+8 markers) the longest took 49 ms on the Mac; the phone's time is a device
+check.
+
+Camera screen → map icon opens the **Live map**: the incremental estimate
+and ARKit's keyframe poses in the recording's mapping frame, or, when a map
+was chosen for relocalization (section 9.3), that map's markers and the
+relocalized track in its frame. It refits as it grows until the person
+zooms or pans.
+
+### 10.4 Diagnostics
+
+Camera screen → heart icon. Besides the camera and IMU rows: markers in the
+latest detected frame (accepted IDs; rejected IDs with the reason),
+detection rate on live frames and time per frame, the live graph (keyframes,
+markers, loop closures, last re-optimization: time, iterations, final cost),
+the camera–IMU time offset from the latest IMU alignment of any session,
+and the latest Optimize of any session (time, iterations, final cost, mode).
+
+## 11. Implemented, configured, reused
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -678,4 +761,8 @@ into W by the first fix (`wTv · vTc_k`).
 | Optimize step, result files | implemented (Dart) | `lib/estimation/session_optimizer.dart`, `Isolate.run` |
 | Ground-truth file, store | implemented (Dart) | `lib/evaluation/ground_truth.dart`, format in `EXPERIMENTS.md` |
 | Relocalization fix, live relocalization, time to first fix | implemented (Dart) | `lib/estimation/relocalizer.dart`, `lib/services/live_relocalization.dart` |
+| Top-down map view, pinch zoom, marker details | implemented (Dart) | `lib/widgets/map_painter.dart` (CustomPainter, gestures), `lib/screens/map_screen.dart` |
+| Processing screen, markers on/off | implemented (Dart) | `lib/screens/process_screen.dart` |
+| Live incremental mapping, live map | implemented (Dart) | `lib/estimation/live_mapper.dart`, `lib/services/live_mapping.dart` |
+| Extended diagnostics | implemented (Dart) | `lib/widgets/diagnostics_panel.dart`, `lib/services/latest_results.dart` |
 | Room simulator for tests | implemented (Dart, tests) | `test/support/simulator.dart`, uses OpenCV's IPPE through the app |

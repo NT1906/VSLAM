@@ -27,7 +27,7 @@ handout `docs/IE415_handout.pdf`.
 | WP4 keyframes, baselines, first map | done | pass | **passed** (2026-12-05, original phone) |
 | WP5 pose-graph optimizer | done | pass | run on the WP4 recording on the Mac; phone timing optional |
 | WP6 anchoring, relocalization | done | pass | repeat run pending; anchoring needs a tape-measured survey |
-| WP7 map view, interface | not started | | |
+| WP7 map view, interface | done | pass | live map timing on the phone pending |
 | WP8 evaluation, export | not started | | |
 
 Last full check (WP4 commit `05398ab`): `flutter analyze` no issues,

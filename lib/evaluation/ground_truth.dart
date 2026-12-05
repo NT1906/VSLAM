@@ -155,6 +155,15 @@ class GroundTruthStore {
 
   Future<GroundTruth> load(String room) => GroundTruth.load(fileFor(room));
 
+  /// Room names with a ground-truth file, sorted, without waiting.
+  List<String> listSync() {
+    if (!dir.existsSync()) return const [];
+    return [
+      for (final e in dir.listSync())
+        if (e is File && e.path.endsWith('.json')) e.uri.pathSegments.last.replaceAll(RegExp(r'\.json$'), ''),
+    ]..sort();
+  }
+
   /// Room names with a ground-truth file, sorted.
   Future<List<String>> list() async {
     if (!await dir.exists()) return const [];

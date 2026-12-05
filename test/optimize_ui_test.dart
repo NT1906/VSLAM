@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vslam/dataset/session_files.dart';
 import 'package:vslam/dataset/session_store.dart';
+import 'package:vslam/estimation/pose_graph.dart';
 import 'package:vslam/estimation/session_baselines.dart';
 import 'package:vslam/estimation/session_optimizer.dart';
 import 'package:vslam/mapping/marker_map.dart';
@@ -33,6 +34,10 @@ void main() {
     await tester.ensureVisible(find.text('Optimize'));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Optimize')));
+    await waitFor(tester, find.text('Process'));
+    // Mapping is the only mode without a ground-truth file or saved map.
+    expect(tester.widget<SegmentedButton<SlamMode>>(find.byType(SegmentedButton<SlamMode>)).selected, {SlamMode.mapping});
+    await act(tester, () => tester.tap(find.text('Process')));
     // The solve runs in another isolate; give it real time.
     final summaryFile = File('${dir.path}/${SessionFiles.results}/$optimizationSummaryFile');
     for (var i = 0; i < 300 && !summaryFile.existsSync(); i++) {

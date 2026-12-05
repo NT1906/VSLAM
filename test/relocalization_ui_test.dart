@@ -53,7 +53,7 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  testWidgets('session screen: Optimize offers anchoring from a ground-truth file and shows the first fix', (tester) async {
+  testWidgets('session screen: the processing screen offers anchoring from a ground-truth file; the result shows the first fix', (tester) async {
     final store = SessionStore(root: tmp, tempDir: tmp);
     final sim = RoomSimulation(const SimConfig(laps: 1));
     final dir = (await tester.runAsync(() async {
@@ -68,9 +68,11 @@ void main() {
     await tester.ensureVisible(find.text('Optimize'));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Optimize')));
-    await waitFor(tester, find.text('Anchoring: sim-room'));
-    expect(find.text('Mapping'), findsOneWidget);
-    await act(tester, () => tester.tap(find.text('Anchoring: sim-room')));
+    await waitFor(tester, find.text('Process'));
+    await tester.tap(find.text('Anchoring'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'sim-room'), findsOneWidget);
+    await act(tester, () => tester.tap(find.text('Process')));
 
     final summary = File('${dir.path}/${SessionFiles.results}/$optimizationSummaryFile');
     for (var i = 0; i < 300 && !summary.existsSync(); i++) {

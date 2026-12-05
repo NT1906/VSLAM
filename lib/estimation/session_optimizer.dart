@@ -112,6 +112,7 @@ class OptimizationRun {
     this.knownSource,
     this.knownFrame,
     this.firstFix,
+    this.useMarkers = true,
   });
 
   final BaselineRun baselines;
@@ -127,6 +128,17 @@ class OptimizationRun {
 
   /// Anchoring / relocalization: time to first fix.
   final FirstFixTiming? firstFix;
+
+  /// False when the run used no marker factors (processing screen switch).
+  final bool useMarkers;
+
+  /// `w T w0`: from the mapping frame W0 of the baselines (`traj_arkit.csv`,
+  /// `traj_imu.csv`, the first-sight map) to this run's W. Identity in
+  /// mapping mode; `wTv · (w0Tv)⁻¹` from the first fix otherwise.
+  Pose3 get wFromMappingW {
+    final wTv = result.firstFixWTv;
+    return wTv == null ? Pose3.identity() : wTv * baselines.wTv.inverse();
+  }
 
   List<GyroCheck> get flagged => [for (final g in gyroChecks) if (g.flagged) g];
 
@@ -163,12 +175,14 @@ class OptimizationRun {
     return {
       'session': baselines.sessionName,
       'mode': result.mode.code,
+      'use_markers': useMarkers,
       'keyframes': result.poses.length,
       'markers': result.markers.keys.toList()..sort(),
       'marker_factors': result.markerFactors,
       'known_markers': ?knownSource,
       'first_fix_keyframe': ?result.firstFixKeyframe,
       'first_fix': ?firstFix?.toJson(),
+      'w_T_mapping_w': wFromMappingW.toJson(),
       'incremental': {
         'solves': result.incrementalSolves,
         'iterations': result.incrementalIterations,
@@ -253,14 +267,18 @@ Future<OptimizationRun> processSessionOptimization(
   Map<int, Pose3>? knownMarkers,
   String? knownSource,
   String? knownFrame,
+  bool useMarkers = true,
   MarkerDetector detector = const ArucoMarkerDetector(),
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
   bool gyroCheck = true,
   void Function(double fraction)? onProgress,
+  void Function(String stage)? onStage,
   DateTime? created,
 }) async {
+  onStage?.call('Marker detection, keyframes, baselines');
   final baselines = await processSessionBaselines(data, calibration: calibration, detector: detector, config: config, onProgress: onProgress);
+  onStage?.call('Gyroscope check and pose graph');
   final detections = await readDetections(data.directory);
   final run = optimizeBaselineRun(
     data,
@@ -271,11 +289,13 @@ Future<OptimizationRun> processSessionOptimization(
     knownMarkers: knownMarkers,
     knownSource: knownSource,
     knownFrame: knownFrame,
+    useMarkers: useMarkers,
     config: config,
     rCI: rCI,
     gyroCheck: gyroCheck,
   );
   final result = await Isolate.run(run);
+  onStage?.call('Writing results');
   await writeOptimizationResults(data.directory, result, created: created ?? DateTime.now());
   return result;
 }
@@ -291,6 +311,7 @@ OptimizationRun Function() optimizeBaselineRun(
   Map<int, Pose3>? knownMarkers,
   String? knownSource,
   String? knownFrame,
+  bool useMarkers = true,
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
   bool gyroCheck = true,
@@ -327,13 +348,14 @@ OptimizationRun Function() optimizeBaselineRun(
       : (biasFromRest ? 'rest window' : 'zero (no still window found)');
   return () => OptimizationRun(
         baselines: baselines,
-        result: optimizePoseGraph(input: input, mode: mode, initialPoses: baselines.arkit, initialMarkers: initialMarkers, config: config, gating: gating),
+        result: optimizePoseGraph(input: input, mode: mode, initialPoses: baselines.arkit, initialMarkers: initialMarkers, config: config, gating: gating, useMarkers: useMarkers),
         gyroChecks: checks,
         gyroBiasSource: source,
         config: config,
         knownSource: knownSource,
         knownFrame: knownFrame,
         firstFix: timing,
+        useMarkers: useMarkers,
       );
 }
 
@@ -352,6 +374,9 @@ Future<void> writeOptimizationResults(Directory session, OptimizationRun run, {r
   }
   await File('${dir.path}/$trajOptimizedFile').writeAsString(csv.toString());
   await run.baselines.map.save(File('${dir.path}/$mapFirstSightFile'));
-  await run.map(created).save(File('${dir.path}/$mapFile'));
+  // Mapping without marker factors estimates no markers: map.json gets the
+  // first-sight map, which is in the same frame as the trajectory.
+  final map = run.useMarkers || run.result.mode != SlamMode.mapping ? run.map(created) : run.baselines.map;
+  await map.save(File('${dir.path}/$mapFile'));
   await File('${dir.path}/$optimizationSummaryFile').writeAsString(const JsonEncoder.withIndent('  ').convert(run.toJson()));
 }

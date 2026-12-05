@@ -602,6 +602,65 @@ Device check (`DEVICE_CHECKS.md` WP6): not run yet.
   was available for WP4). The phone's Measure app is ARKit itself, so it
   cannot serve as ground truth for an ARKit-based system.
 
+### WP7 map view and interface: done in code, device check pending
+
+Done (method: `DESIGN.md` section 10):
+- Map view: `lib/mapping/map_view_data.dart` (layers, markers, bounds,
+  `loadSessionMap` from the result files, scale-bar lengths),
+  `lib/widgets/map_painter.dart` (top-down painter, pinch zoom, pan,
+  double-tap to fit, marker hit test), `lib/screens/map_screen.dart`
+  (layer chips, notes, marker sheet; session map and live map). Session
+  screen → **Map**.
+- `optimization.json` gains `w_T_mapping_w` (so the baselines can be drawn
+  in an anchoring or relocalization W) and `use_markers`.
+- Processing screen `lib/screens/process_screen.dart`, opened by Optimize
+  (replaces WP6's mode dialog): mode and room, marker observations on/off
+  (`optimizePoseGraph(useMarkers:)`), gyroscope check on/off, stage and
+  progress.
+- Live incremental mapping: `lib/estimation/live_mapper.dart` (keyframes +
+  `IncrementalMapper` frame by frame), `lib/services/live_mapping.dart`
+  (feeds it and live relocalization from the overlay's detections while
+  recording; live map data; latest detection for diagnostics). Camera
+  screen → map icon → Live map. This also completes the spec's WP5
+  "incremental mode during a live recording", deferred in WP5.
+- Diagnostics: markers in view, detection rate and time, live graph (last
+  re-optimization time, iterations, final cost), time offset (latest IMU
+  alignment) and the last Optimize (`lib/services/latest_results.dart`).
+- Tests: `test/map_view_test.dart` (scale bar, transform, facing, session
+  map after mapping and relocalization, markers off, map screen: chips,
+  marker tap, pinch, refit), `test/live_mapping_test.dart` (live mapper vs
+  batch, live map and diagnostics while recording); the Optimize widget
+  tests go through the processing screen.
+
+Results (simulation, thresholds set before the run):
+- Live mapper fed the frames of the reference walk (seed 1): the same 149
+  keyframes and the same poses as the batch incremental pass (to 1e-9 m),
+  8 loop closures, 8 re-optimizations, the longest 49 ms on the Mac. RMSE
+  4.02 cm against ARKit odometry's 21.60 cm; the current pose at the end
+  1.31 cm from the truth.
+- Markers off: mapping mode equals ARKit odometry (1e-9 m), no marker
+  factors, `map.json` is the first-sight map; anchoring keeps the surveyed
+  markers.
+- Relocalization map: the ARKit layer, carried into W by `w_T_mapping_w`,
+  is exactly `shift_from_arkit_m` away from the optimized layer at every
+  keyframe (1e-6 m), which checks the frame change.
+
+Test fixes (code unchanged): a single tap on the map is reported after the
+double-tap window, so the test waits for it; Flutter's scale gesture starts
+after its slop, so a 4× finger spread zooms about 2× and the test checks
+direction; the IMU layer test assumed a larger extent, but the default
+simulated IMU is noise-free, so it now checks the refit itself.
+
+Checks (2026-12-05):
+- `flutter analyze`: no issues.
+- `flutter test`: 130 pass (121 after WP6 + 9 new).
+- `flutter build ios --debug --no-codesign` and `--release --no-codesign`:
+  pass.
+
+Device check (`DEVICE_CHECKS.md` WP7): not run yet. It can be done during
+the WP6 repeat run or the experiments (live map smoothness and the
+re-optimization time on the phone; map screen on a real session).
+
 ## Decisions
 
 - IMU on iOS read directly from CoreMotion in `ArPlugin.swift`
@@ -675,6 +734,12 @@ Device check (`DEVICE_CHECKS.md` WP6): not run yet.
 - WP6: live relocalization does not move its fix after later detections;
   it shows the disagreement as "check". Refining belongs to the pose graph
   (batch now, live with WP7's incremental mode).
+- WP7: re-optimizations of the live graph run on the UI isolate (they took
+  at most 49 ms in the simulation); moving the stateful mapper to a
+  long-lived isolate is the fix if the phone shows stutter.
+- WP7: the live path has no gyroscope check (no IMU samples kept between
+  keyframes); the batch Optimize is the result of record.
+- WP7: the map is top-down only (x, y); heights are in the marker sheet.
 - WP6: time to first fix is reported both from Start and from the first
   ARKit-tracked frame, since relocalization cannot happen before ARKit
   tracks; the recorded value is the batch one (every frame), the live one
@@ -689,5 +754,6 @@ Device check (`DEVICE_CHECKS.md` WP6): not run yet.
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-WP6 device check (repeat run; anchoring once the room is surveyed), then
-WP7 (map view and interface).
+WP8 (evaluation and export). Device checks still to run: WP6 (repeat
+run; anchoring once the room is surveyed) and WP7 (live map), best done
+together with the experiments.
