@@ -20,6 +20,7 @@ class SlamConfig {
     this.imuRestSearchSeconds = 15.0,
     this.imuRestMaxGyroStd = 0.03,
     this.imuRestMaxAccStd = 0.15,
+    this.imuRestMaxGyroMean = 0.05,
   });
 
   /// A detection is rejected when its shortest image edge is shorter than
@@ -94,6 +95,14 @@ class SlamConfig {
   /// the limits leave room for a phone held still by hand, while walking
   /// gives about ten times more.
   final double imuRestMaxAccStd;
+
+  /// ... and the mean gyroscope rate is below this (rad/s, vector norm).
+  /// A slow, steady turn has a small standard deviation but a non-zero
+  /// mean; without this limit its rate was taken as the gyro bias (WP4
+  /// device recording: 0.09 rad/s "bias" while ARKit showed a 9.5° turn in
+  /// the 2 s window). The iPhone 15's gyro bias at rest was within
+  /// 0.002 rad/s (check 1.3), so 0.05 leaves a wide margin.
+  final double imuRestMaxGyroMean;
 
   /// Ambiguity threshold on the second solution's RMS for a best RMS of
   /// [bestRms].

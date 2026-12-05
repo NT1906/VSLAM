@@ -14,7 +14,10 @@ measurement and evaluation are added with the packages that build them
    - Experiment: one of the five below (or Calibration / Other).
    - Marker side: the measured side of the printed black square, in cm.
    - Notes: lighting, path taken, anything unusual.
-2. Wait for "SLAM tracking", press Start, walk the path, press Stop.
+2. Wait for "SLAM tracking", press Start, **hold the phone still for about
+   5 s** (elbows against the body, no turning), then walk the path, press
+   Stop. The still part gives the IMU biases; the WP4 recording skipped it
+   and had no usable still window (PROGRESS.md, WP4 device check).
 3. Open the session from the notice and check: 0 frame gaps, about 10 Hz
    frames and 100 Hz IMU. Re-record if not.
 

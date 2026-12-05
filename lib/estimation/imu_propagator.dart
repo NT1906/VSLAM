@@ -222,7 +222,7 @@ RestEstimate estimateRestBiases(ImuSeries acc, ImuSeries gyro, int t0Us, Matrix3
   final g = windowStats(gyro, t0Us, t1Us);
   final a = windowStats(acc, t0Us, t1Us);
   final enough = g.count >= 20 && a.count >= 20;
-  final atRest = enough && g.maxStd < config.imuRestMaxGyroStd && a.maxStd < config.imuRestMaxAccStd;
+  final atRest = enough && _isStill(g, a, config);
   final gravityInDevice = rWb.transposed().transformed(Vector3(0, 0, config.gravity));
   return RestEstimate(
     t0Us: t0Us,
@@ -237,6 +237,17 @@ RestEstimate estimateRestBiases(ImuSeries acc, ImuSeries gyro, int t0Us, Matrix3
   );
 }
 
+/// Both sensors steady and the gyroscope not turning (see
+/// [SlamConfig.imuRestMaxGyroMean]).
+bool _isStill(
+  ({Vector3 mean, double maxStd, int count}) g,
+  ({Vector3 mean, double maxStd, int count}) a,
+  SlamConfig config,
+) =>
+    g.maxStd < config.imuRestMaxGyroStd &&
+    a.maxStd < config.imuRestMaxAccStd &&
+    g.mean.length < config.imuRestMaxGyroMean;
+
 /// The first window of `imuRestSeconds` that starts at or after [fromUs]
 /// (scanned in 0.1 s steps up to `imuRestSearchSeconds` later) in which
 /// both sensors are still. Null when there is none.
@@ -246,7 +257,7 @@ int? findRestWindow(ImuSeries acc, ImuSeries gyro, int fromUs, SlamConfig config
   for (var t = fromUs; t <= lastStart && t + len <= math.min(acc.lastUs, gyro.lastUs); t += 100000) {
     final g = windowStats(gyro, t, t + len);
     final a = windowStats(acc, t, t + len);
-    if (g.count >= 20 && a.count >= 20 && g.maxStd < config.imuRestMaxGyroStd && a.maxStd < config.imuRestMaxAccStd) {
+    if (g.count >= 20 && a.count >= 20 && _isStill(g, a, config)) {
       return t;
     }
   }

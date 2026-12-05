@@ -163,6 +163,17 @@ void main() {
       expect(r.bg.length, 0);
     });
 
+    test('a slow steady turn is not "at rest" (small std, non-zero mean rate)', () {
+      // The WP4 device case: 0.09 rad/s about one axis, almost no jitter.
+      final (acc, gyro) = samples(4, (t) => (tilt.transposed().transformed(ez * g), Vector3(0, -0.09, 0)));
+      const config = SlamConfig();
+      final r = estimateRestBiases(acc, gyro, 0, tilt, config);
+      expect(r.gyroStd, lessThan(config.imuRestMaxGyroStd));
+      expect(r.atRest, isFalse);
+      expect(r.bg.length, 0);
+      expect(findRestWindow(acc, gyro, 0, config), isNull);
+    });
+
     test('the first still window after a start time is found', () {
       // Moving for 1.5 s, then still.
       final (acc, gyro) = samples(6, (t) {

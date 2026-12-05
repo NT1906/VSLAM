@@ -310,7 +310,7 @@ Device check (iPhone 15, release build, 2026-11-16), user's screenshots:
   tracking", i.e. a textured scene and a slow start.
 - WP3 device check: **passes** (2026-11-16).
 
-### WP4 keyframes, baselines, first map: done in code, device check pending
+### WP4 keyframes, baselines, first map: done, device check passed
 
 Done:
 - `lib/estimation/keyframe_selector.dart`: `KeyframeSelector` (per frame,
@@ -375,10 +375,64 @@ Device check (`DEVICE_CHECKS.md` WP4), in progress:
 - 4.1–4.4 (markers 1–4 printed and taped, ~90 s recording, Build map, Save
   map, export): not done yet. Handed over to a teammate; see
   `docs/HANDOFF.md`.
-- 2026-11-19: the teammate continues on **his own iPhone**. Before WP4 he
-  repeats on it the image-size check (1.1), the camera calibration (2.2)
-  and the marker distance check (3.2) (`HANDOFF.md` section 4). The
-  camera–IMU rotation is Apple's axis convention and is not repeated.
+- 2026-11-19: the plan was for the teammate to continue on his own iPhone.
+  2026-12-05: WP4 was finished on the **original** iPhone 15 instead
+  (`iPhone15,4`, iOS 26.2.1; its `calibration.json` from 2026-11-16 still
+  on the phone), so the "new phone" checks of `HANDOFF.md` section 4 were
+  not needed.
+
+Device check, 2026-12-05 (the user did the physical steps; Build map, Save
+map and the export were done on the Mac from the session copied off the
+phone with `xcrun devicectl device copy from`):
+- 4.0: release build installed (after trusting the developer certificate
+  in Settings → General → VPN & Device Management); status line "ArUco
+  4X4_50 · side 14.2 cm · calibrated K".
+- 4.1: markers IDs 0–4 reprinted together; the printer scaled them: black
+  square measured 14.1–14.2 cm (one cell ≈ 2.36 cm, ≈ 94 %), so ID 0 from
+  WP3 (15.0 cm) was replaced by one from the same print. Side entered as
+  14.15; the session stores 0.142 m (the field rounds to 1 mm; 0.4 % at most
+  in distances). ID 0–ID 1 tape distance: **not measured** (no tape measure
+  available). Markers 0, 1 on one wall; 2, 3, 4 on the next.
+- 4.2: session `2026-12-05_12-25-58_wp4-room`: 32.6 s, 326 frames at
+  10.0 Hz, 0 gaps; 977 ARKit poses, **all tracked**; accelerometer and
+  gyroscope 3273 each. ARKit path 1.89 m, start to end 0.38 m (the user
+  mostly turned in place). A 2.7 s false start `2026-12-05_12-25-42_wp4-room`
+  (27 frames, ARKit never tracked) is on the phone; not used.
+- 4.3 Build map (run on the Mac by `test/device_wp4_test.dart`, the same
+  `processSessionBaselines` the session screen calls, with the phone's
+  calibration): 107 keyframes (first 1, marker 106, move 0, turn 0), 0
+  tracking gaps. **All five markers placed**, nothing unplaced; keyframe
+  observations 16 / 26 / 29 / 40 / 47. Map geometry: ID 0–1 1.198 m, 1–2
+  0.520 m, 2–3 0.475 m, 3–4 0.427 m; heights z −0.040…+0.033 m (spread
+  7.3 cm, all at chest height as taped); every normal within 1.3° of
+  horizontal; normals of 0, 1 within 2.2°, of 2, 3, 4 within 5.2°, and the
+  two walls 91.1° apart (a room corner).
+- **Bug found and fixed (IMU rest window).** The first Build map accepted
+  a "still" window 13.2 s in (gyro σ 0.029 < 0.03) and estimated
+  b_g = (0.001, −0.090, −0.005) rad/s, 40× the bias seen at rest in check
+  1.3. ARKit shows the phone turned 9.5° in that window (0.084 rad/s): a
+  slow steady turn has a small σ but a non-zero mean, and the mean was
+  taken as bias. Fix: `SlamConfig.imuRestMaxGyroMean = 0.05` rad/s (limit
+  on the mean rate's norm, set before the re-run), used by
+  `findRestWindow` and `estimateRestBiases`; new unit test with a steady
+  0.09 rad/s turn. With it this recording has **no still window** (the
+  user started walking at once), so baseline 2 starts at the first
+  keyframe with zero biases. IMU vs ARKit: 8 cm at 1.2 s, 16 cm at 2.1 s,
+  1.39 m at 5.3 s, 5.97 m at 10.1 s, 28 m at 20 s, 86 m at 32.3 s
+  (diverges, as expected). The gyro bias matters for WP5's gyro check;
+  future recordings should start with ~5 s held still (EXPERIMENTS.md).
+- 4.4: `results/map.json` copied to the phone as `Documents/maps/lab.json`
+  (the file Save map → `lab` writes).
+- Recording and results kept outside git at
+  `~/Documents/IE415/recordings/` on this Mac (with the phone's
+  `calibration.json`); also still on the phone.
+- Real-data regression test `test/device_wp4_test.dart` (spec 6): replays
+  that session through Build map; skips with a message when the folder is
+  absent; path override `VSLAM_WP4_SESSION`.
+- Checks: `flutter analyze` no issues; `flutter test` 98 pass (96 + the
+  steady-turn unit test + the device test).
+- WP4 device check: **passes** (2026-12-05), except the tape-measured ID 0–1
+  distance (no tape measure; needed later for WP6 ground truth anyway).
 
 ## Decisions
 
@@ -444,6 +498,5 @@ Device check (`DEVICE_CHECKS.md` WP4), in progress:
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-WP4 device check (see `DEVICE_CHECKS.md` WP4), then WP5 (pose-graph
-optimizer). Add a replay regression test on the exported WP4 recording
-(spec 6), kept outside git.
+WP5 (pose-graph optimizer). The WP4 device check passed (2026-12-05) and
+its replay test exists (`test/device_wp4_test.dart`).
