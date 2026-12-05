@@ -24,8 +24,8 @@ handout `docs/IE415_handout.pdf`.
 | WP1 dataset recorder, replay | done | pass | **passed** (2026-11-12) |
 | WP2 calibration, IMU timing and alignment | done | pass | **passed** (RMS 0.467 px; R_ci 0.10° from Apple's axes; time offset only bounded) |
 | WP3 ArUco detection and pose | done | pass | **passed** (1.006 m at 1 m, 2.058 m at 2 m) |
-| WP4 keyframes, baselines, first map | done | pass | **in progress** on the original phone (4.0 passed); to be done on the new phone (sections 4 and 5 below) |
-| WP5 pose-graph optimizer | not started | | |
+| WP4 keyframes, baselines, first map | done | pass | **passed** (2026-12-05, original phone) |
+| WP5 pose-graph optimizer | done | pass | run on the WP4 recording on the Mac; phone timing optional |
 | WP6 anchoring, relocalization | not started | | |
 | WP7 map view, interface | not started | | |
 | WP8 evaluation, export | not started | | |

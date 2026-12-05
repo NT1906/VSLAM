@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vslam/calibration/camera_calibration.dart';
 import 'package:vslam/dataset/session_reader.dart';
 import 'package:vslam/estimation/session_baselines.dart';
+import 'package:vslam/estimation/session_optimizer.dart';
 
 String _defaultSession() =>
     '${Platform.environment['HOME']}/Documents/IE415/recordings/2026-12-05_12-25-58_wp4-room';
@@ -57,5 +58,24 @@ void main() {
     expect(run.imu!.rest.bg.length, 0);
     expect(run.map.ids, containsAll([0, 1, 2, 3, 4]), reason: 'markers 0-4 all placed');
     expect(run.unplacedIds, isEmpty);
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('WP5 on the WP4 recording: Optimize (mapping mode) on real data', () async {
+    final calibration = CalibrationResult.fromJson(
+      jsonDecode(File('${dir.parent.path}/calibration.json').readAsStringSync()) as Map<String, dynamic>,
+    );
+    final data = await SessionReader.read(dir);
+    final run = await processSessionOptimization(data, calibration: calibration);
+    final j = run.toJson();
+    // ignore: avoid_print
+    print(const JsonEncoder.withIndent('  ').convert(j));
+    for (final id in run.result.markers.keys.toList()..sort()) {
+      final before = run.baselines.map[id]!.wTm.translation;
+      final after = run.result.markers[id]!.translation;
+      // ignore: avoid_print
+      print('marker $id moved ${((after - before).length * 100).toStringAsFixed(2)} cm');
+    }
+    expect(run.result.poses, hasLength(run.baselines.keyframes.length));
+    expect(run.result.markers.keys, containsAll([0, 1, 2, 3, 4]));
   }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
 }

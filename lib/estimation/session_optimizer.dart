@@ -1,0 +1,261 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:vector_math/vector_math_64.dart';
+
+import '../calibration/camera_calibration.dart';
+import '../calibration/imu_alignment.dart';
+import '../core/se3.dart';
+import '../dataset/sensor_event.dart';
+import '../dataset/session_files.dart';
+import '../dataset/session_reader.dart';
+import '../mapping/marker_map.dart';
+import '../vision/aruco_detector.dart';
+import '../vision/marker_observation.dart';
+import '../vision/session_detection.dart';
+import 'config.dart';
+import 'gyro_check.dart';
+import 'imu_propagator.dart';
+import 'pose_graph.dart';
+import 'session_baselines.dart';
+
+/// `results/traj_optimized.csv`: the pose-graph trajectory at every keyframe.
+const trajOptimizedFile = 'traj_optimized.csv';
+
+/// `results/optimization.json`: summary of the WP5 run.
+const optimizationSummaryFile = 'optimization.json';
+
+/// `results/map_first_sight.json`: the WP4 map, kept when Optimize replaces
+/// `map.json` with the optimized one.
+const mapFirstSightFile = 'map_first_sight.json';
+
+/// Header of `traj_optimized.csv`.
+const trajOptimizedHeader = 'kf,t_us,tx,ty,tz,qx,qy,qz,qw,shift_from_arkit_m';
+
+/// One optimization of a session (the session screen's Optimize step).
+class OptimizationRun {
+  const OptimizationRun({
+    required this.baselines,
+    required this.result,
+    required this.gyroChecks,
+    required this.gyroBiasSource,
+    required this.config,
+  });
+
+  final BaselineRun baselines;
+  final GraphResult result;
+  final List<GyroCheck> gyroChecks;
+  final String gyroBiasSource;
+  final SlamConfig config;
+
+  List<GyroCheck> get flagged => [for (final g in gyroChecks) if (g.flagged) g];
+
+  /// Distance between the optimized and the ARKit-only position at each
+  /// keyframe (mapping mode: both in the same W).
+  List<double> get shiftFromArkit => [
+        for (final (k, p) in result.poses.indexed) (p.translation - baselines.arkit[k].translation).length,
+      ];
+
+  MarkerMap map(DateTime created) => MarkerMap(
+        markers: [
+          for (final id in result.markers.keys.toList()..sort())
+            MapMarker(
+              id: id,
+              wTm: result.markers[id]!,
+              acceptedObservations: baselines.map[id]?.acceptedObservations ?? 0,
+              keyframeObservations: baselines.map[id]?.keyframeObservations ?? 0,
+            ),
+        ],
+        markerSideM: baselines.map.markerSideM,
+        method: 'pose_graph_${result.mode.code}',
+        frame: baselines.map.frame,
+        sourceSession: baselines.sessionName,
+        created: created,
+      );
+
+  Map<String, dynamic> toJson() {
+    final shift = shiftFromArkit;
+    return {
+      'session': baselines.sessionName,
+      'mode': result.mode.code,
+      'keyframes': result.poses.length,
+      'markers': result.markers.keys.toList()..sort(),
+      'marker_factors': result.markerFactors,
+      'first_fix_keyframe': ?result.firstFixKeyframe,
+      'incremental': {
+        'solves': result.incrementalSolves,
+        'iterations': result.incrementalIterations,
+        'elapsed_ms': result.incrementalMs,
+      },
+      'solve': result.first.toJson(),
+      'solve_after_gating': ?result.second?.toJson(),
+      'iterations': result.iterations,
+      'final_cost': result.finalCost,
+      'elapsed_ms': result.elapsedMs,
+      'gated': [for (final g in result.gated) g.toJson()],
+      'loop_closures': [for (final l in result.loopClosures) l.toJson()],
+      'gyro_check': {
+        'bias_source': gyroBiasSource,
+        'edges': gyroChecks.length,
+        'flagged': [for (final g in flagged) g.toJson()],
+        'max_difference_deg': gyroChecks.isEmpty ? null : gyroChecks.map((g) => g.differenceDeg).reduce((a, b) => a > b ? a : b),
+      },
+      'shift_from_arkit_m': {
+        'mean': shift.isEmpty ? 0 : shift.reduce((a, b) => a + b) / shift.length,
+        'max': shift.isEmpty ? 0 : shift.reduce((a, b) => a > b ? a : b),
+        'end': shift.isEmpty ? 0 : shift.last,
+      },
+      'config': {
+        'odometry_sigma_t': '${config.odometrySigmaT0M} m + ${config.odometrySigmaTPerM} × step',
+        'odometry_sigma_r_deg': config.odometrySigmaRDeg,
+        'corner_sigma_px': config.cornerSigmaPx,
+        'huber_delta': config.huberDelta,
+        'gyro_check': '${config.gyroCheckMinDeg}° + ${config.gyroCheckDegPerS}°/s × Δt, inflation ${config.gyroCheckInflation}',
+        'gate': 'max(${config.gateMinWhitened}, ${config.gateMedianFactor} × median)',
+      },
+    };
+  }
+}
+
+/// The gyroscope samples of a session.
+ImuSeries gyroSeries(SessionData data) {
+  final t = <int>[];
+  final v = <Vector3>[];
+  for (final e in data.imu) {
+    if (e.sensor == ImuSensor.gyroscope) {
+      t.add(e.tUs);
+      v.add(e.value);
+    }
+  }
+  return ImuSeries(t, v);
+}
+
+/// The graph input of a session from its WP4 run and detections.
+GraphInput graphInputFor(
+  SessionData data,
+  BaselineRun run,
+  List<(int, MarkerObservation)> detections, {
+  CalibrationResult? calibration,
+  Set<int> flaggedEdges = const {},
+}) {
+  final byTime = <int, List<MarkerObservation>>{};
+  for (final (t, m) in detections) {
+    (byTime[t] ??= []).add(m);
+  }
+  return GraphInput(
+    keyframes: run.keyframes,
+    edges: run.edges,
+    detections: {for (final kf in run.keyframes) kf.index: byTime[kf.tUs] ?? const []},
+    intrinsics: [for (final kf in run.keyframes) chooseIntrinsics(data.frames[kf.frameIndex].event.intrinsics, calibration).$1],
+    markerSideM: data.meta.settings.markerSideM,
+    flaggedEdges: flaggedEdges,
+  );
+}
+
+/// The Optimize step: runs Build map first if needed (detection, keyframes,
+/// baselines), then the gyroscope check and the pose graph, and writes
+/// `traj_optimized.csv`, the optimized `map.json` (the first-sight map is
+/// kept as `map_first_sight.json`) and `optimization.json`.
+///
+/// [knownMarkers]: anchoring mode, the surveyed marker poses; relocalization
+/// mode, a saved map. Not used in mapping mode.
+Future<OptimizationRun> processSessionOptimization(
+  SessionData data, {
+  CalibrationResult? calibration,
+  SlamMode mode = SlamMode.mapping,
+  Map<int, Pose3>? knownMarkers,
+  MarkerDetector detector = const ArucoMarkerDetector(),
+  SlamConfig config = const SlamConfig(),
+  Matrix3? rCI,
+  bool gyroCheck = true,
+  void Function(double fraction)? onProgress,
+  DateTime? created,
+}) async {
+  final baselines = await processSessionBaselines(data, calibration: calibration, detector: detector, config: config, onProgress: onProgress);
+  final detections = await readDetections(data.directory);
+  final run = optimizeBaselineRun(
+    data,
+    baselines,
+    detections,
+    calibration: calibration,
+    mode: mode,
+    knownMarkers: knownMarkers,
+    config: config,
+    rCI: rCI,
+    gyroCheck: gyroCheck,
+  );
+  final result = await Isolate.run(run);
+  await writeOptimizationResults(data.directory, result, created: created ?? DateTime.now());
+  return result;
+}
+
+/// Prepares the optimization of [baselines] as a closure that can run in
+/// another isolate (it captures only plain data, not the session files).
+OptimizationRun Function() optimizeBaselineRun(
+  SessionData data,
+  BaselineRun baselines,
+  List<(int, MarkerObservation)> detections, {
+  CalibrationResult? calibration,
+  SlamMode mode = SlamMode.mapping,
+  Map<int, Pose3>? knownMarkers,
+  SlamConfig config = const SlamConfig(),
+  Matrix3? rCI,
+  bool gyroCheck = true,
+  bool gating = true,
+}) {
+  final gyro = gyroSeries(data);
+  final imu = baselines.imu;
+  final biasFromRest = imu != null && imu.restFound;
+  final bias = biasFromRest ? imu.rest.bg : Vector3.zero();
+  final checks = gyroCheck && !gyro.isEmpty
+      ? runGyroCheck(
+          keyframes: baselines.keyframes,
+          edges: baselines.edges,
+          gyro: gyro,
+          rCI: rCI ?? appleCameraFromDevice,
+          gyroBias: bias,
+          config: config,
+        )
+      : <GyroCheck>[];
+  final input = graphInputFor(
+    data,
+    baselines,
+    detections,
+    calibration: calibration,
+    flaggedEdges: {for (final c in checks) if (c.flagged) c.edge},
+  );
+  final initialMarkers = switch (mode) {
+    SlamMode.mapping => {for (final m in baselines.map.markers) m.id: m.wTm},
+    _ => knownMarkers ?? (throw ArgumentError('${mode.code} mode needs known marker poses')),
+  };
+  final source = gyro.isEmpty || !gyroCheck
+      ? 'not run'
+      : (biasFromRest ? 'rest window' : 'zero (no still window found)');
+  return () => OptimizationRun(
+        baselines: baselines,
+        result: optimizePoseGraph(input: input, mode: mode, initialPoses: baselines.arkit, initialMarkers: initialMarkers, config: config, gating: gating),
+        gyroChecks: checks,
+        gyroBiasSource: source,
+        config: config,
+      );
+}
+
+List<Object> _pose(Pose3 p) {
+  final q = p.quaternion;
+  return [p.translation.x, p.translation.y, p.translation.z, q.x, q.y, q.z, q.w];
+}
+
+Future<void> writeOptimizationResults(Directory session, OptimizationRun run, {required DateTime created}) async {
+  final dir = Directory('${session.path}/${SessionFiles.results}');
+  await dir.create(recursive: true);
+  final shift = run.shiftFromArkit;
+  final csv = StringBuffer()..writeln(trajOptimizedHeader);
+  for (final kf in run.baselines.keyframes) {
+    csv.writeln([kf.index, kf.tUs, ..._pose(run.result.poses[kf.index]), shift[kf.index]].join(','));
+  }
+  await File('${dir.path}/$trajOptimizedFile').writeAsString(csv.toString());
+  await run.baselines.map.save(File('${dir.path}/$mapFirstSightFile'));
+  await run.map(created).save(File('${dir.path}/$mapFile'));
+  await File('${dir.path}/$optimizationSummaryFile').writeAsString(const JsonEncoder.withIndent('  ').convert(run.toJson()));
+}

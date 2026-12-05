@@ -434,6 +434,111 @@ phone with `xcrun devicectl device copy from`):
 - WP4 device check: **passes** (2026-12-05), except the tape-measured ID 0–1
   distance (no tape measure; needed later for WP6 ground truth anyway).
 
+### WP5 pose-graph optimizer: done in code, real-data run passed
+
+Done (method and equations: `DESIGN.md` section 8):
+- `lib/estimation/factors.dart`: odometry, marker (four corners, with the
+  calibrated distortion) and prior factors with analytic Jacobians.
+- `lib/estimation/lm_solver.dart`: Levenberg–Marquardt on the manifold,
+  Huber (IRLS), poses eliminated by block Thomas elimination (the pose block
+  is block-tridiagonal) and a Schur complement on the marker block. No
+  solver library: none exists for Dart.
+- `lib/estimation/gyro_check.dart`: gyroscope vs ARKit rotation per edge.
+- `lib/estimation/pose_graph.dart`: mapping, anchoring and relocalization
+  modes; first fix; gating pass; `IncrementalMapper` (loop closures,
+  incremental mode) used as the mapping-mode start.
+- `lib/estimation/session_optimizer.dart`: the Optimize step; writes
+  `results/traj_optimized.csv`, the optimized `map.json` (first-sight map
+  kept as `map_first_sight.json`) and `optimization.json`.
+- Session screen: **Optimize** button and result card (pose graph, solve,
+  gated, loop closures, gyro check, shift vs ARKit, markers). Save map saves
+  the optimized map when there is one.
+- `SlamConfig`: odometry σ 0.002 m + 0.02 × step and 0.3°, ×10 across a
+  tracking gap or a flagged edge; Huber 1.345; gate max(5.1, 3 × median);
+  gyro check 1° + 0.3°/s × Δt; anchoring priors 5 mm / 0.5°; loop closure
+  after ≥ 8 s; at most 100 LM iterations.
+- Simulator additions (backwards compatible): `SimConfig.reference` (the
+  spec 4.5 scenario, below), ARKit jump injection, start phase, ellipse
+  radii, `copyWith` (second run with another start and heading).
+- Tests: `test/factors_test.dart` (every Jacobian against central
+  differences, relative error < 1e-6), `test/pose_graph_sim_test.dart`
+  (spec 6), `test/optimize_ui_test.dart` (Optimize button end to end), and a
+  WP5 case in `test/device_wp4_test.dart` (real data).
+
+Simulation results (spec 6, thresholds fixed in advance; reference scenario:
+2.55 × 1.85 m ellipse, two laps ≈ 28 m, 149 keyframes, 8 markers, 1 % scale
+and 0.33°/m yaw drift):
+
+| Test | Threshold | Result |
+| --- | --- | --- |
+| Mapping, 5 seeds: RMSE | ≥ 60 % lower than odometry | 19.5–22.0 cm → 3.2–5.4 cm (73–85 % lower) |
+| Mapping: endpoint | ≥ 75 % lower | 37–43 cm → 0.2–0.7 cm |
+| Mapping: iterations | < 50 | final solve 5–8; incremental 8–9 re-solves, 47–54 iterations in all; 77–149 ms on the Mac |
+| Anchoring, 3 seeds | RMSE < 3 cm | 0.49–0.66 cm (11–30 iterations) |
+| Relocalization (other start and heading, saved map) | RMSE < 3 cm | 0.52 cm, first fix at keyframe 0 |
+| Marker loss (no detections for keyframes 56–78) | continuous, error drops on return | live estimate 4.9 cm → 10.8 cm at the end of the loss → 4.2 cm after; batch ≤ 3.3 cm throughout |
+| Gyro check (4° ARKit jump) | jump flagged, error lower | only the jump edge flagged (4.08°; others ≤ 0.15°); RMSE 2.98 vs 3.05 cm |
+| Outliers (one corner +30 px in 6 detections) | anchoring moves < 1 cm; mapping ≥ 50 % better; gating helps | anchoring 0.11 cm; mapping 2.03 vs 8.34 cm; shift 0.56 cm gated (6 gated) vs 0.88 cm ungated |
+
+These match the spec 4.5 table (mapping 3–8 cm vs 20–32 cm odometry,
+anchoring 1–2 cm or better).
+
+Problems found and how they were settled:
+- **Test scenario too easy.** `SimConfig.drifting` (21.5 m, 0.24°/m) gives
+  8–17 cm odometry error, below the spec 4.5 range, and one seed improved
+  only 53 %. Added `SimConfig.reference` with drift in the spec's range
+  (20–22 cm); the thresholds were not changed.
+- **Local minimum from the drifted start.** Starting the batch solve from
+  ARKit's chained odometry ended at 60 cm RMSE with 1,500 px residuals
+  (re-seen markers too far from their first-sight position). A warm start
+  did not help and was removed. Fix: build the start incrementally
+  (`IncrementalMapper`: re-place the keyframe from the re-seen marker at
+  each loop closure and re-solve), which is also the spec's incremental mode.
+- **Slow convergence tail.** With relative tolerance 1e-10 a solve took 91
+  iterations, all but a few reweighting Huber by tiny amounts. Tolerance
+  set to 1e-6 × cost (Ceres' default function tolerance): 5–8 iterations.
+- **Marker loss measured live.** In the batch result the loss stretch is
+  corrected afterwards by later markers, so "error drops when markers
+  return" is visible only in the live (incremental) estimate; the test
+  replays the session through `IncrementalMapper` and checks that.
+- **Outlier test changed keyframes.** Corrupting corners changed detection
+  statuses and so the keyframes; the corrupted detections keep their
+  original status, so both runs have the same keyframes.
+
+Real data (2026-12-05, the WP4 recording `2026-12-05_12-25-58_wp4-room`
+with the phone's calibration, run on the Mac by `test/device_wp4_test.dart`,
+the same `processSessionOptimization` the Optimize button calls):
+- 107 keyframes, 5 markers, 158 marker factors. Converged in 6 iterations,
+  59 ms; cost 3,778 → 211 over ≈ 1,900 residual dimensions (below what the
+  noise model expects, so the σ are conservative for this walk). Nothing
+  gated.
+- Gyro check: 0 of 106 edges flagged, largest difference 0.22° (bias zero,
+  since the recording has no still window). This also confirms `R_ci` and
+  the gyro timing on real data.
+- Loop closures: none. The 32.6 s walk sees each marker in one stretch
+  (mostly turning in place), never again after 8 s.
+- The optimized trajectory is 1.3 cm from ARKit on average, 2.4 cm at most.
+  Markers moved 0.02 / 0.70 / 1.57 / 2.20 / 4.22 cm (IDs 0–4, more for
+  markers seen later); distances 0–1 1.198 → 1.202 m, 1–2 0.520 → 0.528,
+  2–3 0.475 → 0.485, 3–4 0.427 → 0.446; height spread 7.3 → 7.0 cm.
+- Not shown by this recording: loop closures and the gyro flag on real
+  data. The WP6 experiments (laps around the room) will.
+
+Checks (2026-12-05):
+- `flutter analyze`: no issues.
+- `flutter test`: 112 pass (98 after WP4 + 14 new: factors, simulation,
+  Optimize widget, real-data replay).
+- `flutter build ios --debug --no-codesign` and `--release --no-codesign`:
+  pass.
+
+Not done in WP5:
+- The incremental mapper is not yet run during a live recording; the
+  live map view is WP7, and it will call `IncrementalMapper.add` per
+  keyframe.
+- Timing on the phone: one solve is 59 ms on the Mac for the real
+  recording, far below the 5 s limit in `HANDOFF.md`; see
+  `DEVICE_CHECKS.md` WP5 for the one-button check.
+
 ## Decisions
 
 - IMU on iOS read directly from CoreMotion in `ArPlugin.swift`
@@ -489,6 +594,18 @@ phone with `xcrun devicectl device copy from`):
 - WP4: trajectories are written at keyframes (what WP5 optimizes and WP8
   compares); the IMU one from its start onward.
 
+- WP5: own LM solver in Dart (no solver library exists for Dart; calling
+  Ceres or GTSAM through FFI would mean building them for iOS). The sparse
+  structure (block-tridiagonal poses, few markers) keeps it linear in the
+  number of keyframes.
+- WP5: mapping mode starts from the incremental mapper, not from ARKit's
+  chained odometry (local minimum, see WP5 problems).
+- WP5: the gyro check uses the rest-window bias, or zero when there is no
+  still window; with zero bias the threshold (1° + 0.3°/s × Δt) still
+  leaves a margin over a typical bias (0.005 rad/s ≈ 0.3°/s).
+- WP5: Optimize replaces `results/map.json` and keeps the first-sight map
+  as `map_first_sight.json`, so WP7 and Save map read one file.
+
 ## Open questions
 
 - Answered: iPhone 15 (`iPhone15,4`), ARKit image 1920×1440 → 960×720.
@@ -498,5 +615,6 @@ phone with `xcrun devicectl device copy from`):
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-WP5 (pose-graph optimizer). The WP4 device check passed (2026-12-05) and
-its replay test exists (`test/device_wp4_test.dart`).
+WP6 (anchoring and relocalization experiments). WP5 is done in code and
+on the WP4 recording; its optional phone timing check is in
+`DEVICE_CHECKS.md`.

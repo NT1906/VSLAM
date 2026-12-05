@@ -19,7 +19,8 @@ the remaining work in `docs/HANDOFF.md`.
 | Calibration, time offset | **Done (WP2).** Chessboard calibration sheet (OpenCV, k1/k2 only) with ARKit comparison; camera–IMU time offset and rotation from a rotation recording (session screen → IMU alignment). Device checks passed: RMS 0.467 px; R_ci 0.10° from Apple's axes. |
 | ArUco detection | **Done in code (WP3).** `DICT_4X4_50` with sub-pixel corners, IPPE pose, the spec's rejection rules; live outlines, IDs and distances on the camera view; session screen → Detect markers writes `results/detections.csv`. Marker sheet `docs/markers_4x4_50_ids0-9.pdf`. Device check passed: 1.006 m at 1 m, 2.058 m at 2 m. |
 | Keyframes, baselines, first map | **Done (WP4).** Device check passed 2026-12-05: 5 markers placed on two walls 91° apart, 0 tracking gaps. Session screen → Build map: keyframes (0.25 m / 15° / marker ≥ 0.3 s), baseline 1 (ARKit odometry chained), baseline 2 (IMU dead reckoning, biases from a still window), each marker placed at first sight; writes `results/traj_arkit.csv`, `traj_imu.csv`, `map.json`; Save map → `maps/<room>.json`. Tested on simulated recordings. |
-| Pose-graph optimizer, relocalization, map view, evaluation | Not started (WP5–WP8). |
+| Pose-graph optimizer | **Done in code (WP5).** Odometry and marker-corner factors with analytic Jacobians, own Levenberg–Marquardt (Huber, gating pass, block-tridiagonal + Schur solve), gyroscope check, loop closures, mapping / anchoring / relocalization modes. Session screen → Optimize writes `results/traj_optimized.csv`, the optimized `map.json`, `optimization.json`. Simulation: mapping RMSE 20–22 cm → 3–5 cm, anchoring < 0.7 cm. WP4 recording: 6 iterations, 59 ms. |
+| Relocalization experiments, map view, evaluation | Not started (WP6–WP8). |
 
 ## What the app does now
 
@@ -103,11 +104,14 @@ ArUco detection on markers rendered through the calibrated camera model
 (ID, corners within 0.5 px, pose, rejection rules), the marker overlay,
 keyframe selection on scripted paths, IMU propagation against closed forms,
 map files, the WP4 pipeline end to end on a simulated room walk
-(`test/support/simulator.dart`), and
+(`test/support/simulator.dart`), the WP5 factor Jacobians against
+numerical derivatives, the pose graph against the spec section 6 thresholds
+on the simulator, replays of the real WP4 recording (skipped when it is
+absent), and
 widget tests of recording and managing sessions. OpenCV runs under
 `flutter test` on macOS. The native ARKit and CoreMotion code can only be tested on a
 device: see `docs/DEVICE_CHECKS.md`.
 
 ## Next steps
 
-See `docs/SPEC.md` section 5 (work packages WP5–WP8) and `docs/PROGRESS.md`.
+See `docs/SPEC.md` section 5 (work packages WP6–WP8) and `docs/PROGRESS.md`.

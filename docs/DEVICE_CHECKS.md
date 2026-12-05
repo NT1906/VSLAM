@@ -341,3 +341,22 @@ tape measure of 4.1 on the Mac.
 2. Press **Export**, AirDrop the zip to the Mac (lands in Downloads).
 
 Report: the Saved row and that the zip arrived.
+
+## WP5: pose-graph optimizer
+
+Everything in WP5 is tested on the Mac: the factors and solver on the
+simulator (`test/factors_test.dart`, `test/pose_graph_sim_test.dart`), the
+Optimize button (`test/optimize_ui_test.dart`), and the real WP4 recording
+(`test/device_wp4_test.dart`: 6 iterations, 59 ms, nothing gated, no gyro
+flags). The only thing left for the phone is how long one solve takes there
+(the plan's limit was 5 s). Optional; about 2 minutes.
+
+### 5.1 Optimize on the phone
+
+1. The WP5 build is installed from the Mac (`flutter run --release`).
+2. Open the `wp4-room` session (12:25:58), press **Optimize**.
+3. Expected card: Pose graph "mapping: 107 keyframes, 5 markers, 158 marker
+   factors"; Solve with a time well under 5 s; Gated "none"; Gyro check
+   "0 of 106 edges flagged".
+
+Report: a screenshot of the card (or just the Solve row).

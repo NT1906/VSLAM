@@ -53,6 +53,12 @@ class SimConfig {
     this.gravity = 9.80665,
     this.vYawDeg = 37,
     this.vOffset = (0.4, -1.2, 0.1),
+    this.startPhase = 0.3,
+    this.ellipseA = 2.0,
+    this.ellipseB = 1.4,
+    this.jumpAtS,
+    this.jumpYawDeg = 0,
+    this.jumpM = (0, 0, 0),
   });
 
   /// Spec 4.5's drifting odometry: 1 % scale error and a yaw bias; 0.06° per
@@ -83,6 +89,55 @@ class SimConfig {
   /// noise per 30 Hz step.
   final double scaleError;
   final double yawBiasDegPerM;
+
+  /// The scenario of spec 4.5's reference simulation: two laps of about
+  /// 28 m (≈ 150 keyframes), 1 % scale error and a yaw bias of 0.06° per
+  /// keyframe step. The reference's steps were 28 m / 153 = 0.18 m, so
+  /// 0.33° per metre. ([SimConfig.drifting] has a smaller 21.5 m walk and
+  /// 0.24°/m, from 0.06° per 0.25 m.)
+  const SimConfig.reference({int seed = 1})
+      : this(
+          seed: seed,
+          ellipseA: 2.55,
+          ellipseB: 1.85,
+          scaleError: 0.01,
+          yawBiasDegPerM: 0.33,
+          stepNoiseM: 2e-4,
+          stepNoiseYawDeg: 0.01,
+        );
+
+  /// Copy with another seed, start or V frame (relocalization runs).
+  SimConfig copyWith({int? seed, double? startPhase, double? vYawDeg, (double, double, double)? vOffset}) => SimConfig(
+        seed: seed ?? this.seed,
+        laps: laps,
+        speed: speed,
+        restS: restS,
+        initializingS: initializingS,
+        endRestS: endRestS,
+        rampS: rampS,
+        cornerSigmaPx: cornerSigmaPx,
+        scaleError: scaleError,
+        yawBiasDegPerM: yawBiasDegPerM,
+        stepNoiseM: stepNoiseM,
+        stepNoiseYawDeg: stepNoiseYawDeg,
+        accBias: accBias,
+        gyroBias: gyroBias,
+        accNoise: accNoise,
+        gyroNoise: gyroNoise,
+        lostS: lostS,
+        markerSideM: markerSideM,
+        intrinsics: intrinsics,
+        gravity: gravity,
+        vYawDeg: vYawDeg ?? this.vYawDeg,
+        vOffset: vOffset ?? this.vOffset,
+        startPhase: startPhase ?? this.startPhase,
+        ellipseA: ellipseA,
+        ellipseB: ellipseB,
+        jumpAtS: jumpAtS,
+        jumpYawDeg: jumpYawDeg,
+        jumpM: jumpM,
+      );
+
   final double stepNoiseM;
   final double stepNoiseYawDeg;
 
@@ -102,6 +157,20 @@ class SimConfig {
   /// How ARKit's frame V sits relative to the true room frame.
   final double vYawDeg;
   final (double, double, double) vOffset;
+
+  /// Angle on the ellipse where the walk starts (radians).
+  final double startPhase;
+
+  /// Semi-axes of the walked ellipse (m), around the room centre.
+  final double ellipseA;
+  final double ellipseB;
+
+  /// An ARKit "self-correction" at [jumpAtS] seconds: the pose jumps by
+  /// [jumpYawDeg] about z and [jumpM] (room axes) without any real motion,
+  /// and the error persists afterwards. The gyroscope sees no such turn.
+  final double? jumpAtS;
+  final double jumpYawDeg;
+  final (double, double, double) jumpM;
 }
 
 /// A marker on a wall of the true room frame.
@@ -161,9 +230,8 @@ class RoomSimulation {
 
   static const t0Us = 1763300000000000;
   static const _centre = (3.0, 2.5);
-  static const _a = 2.0;
-  static const _b = 1.4;
-  static const _phase = 0.3;
+  double get _a => config.ellipseA;
+  double get _b => config.ellipseB;
 
   late final double _omega;
   late final double _cruiseS;
@@ -224,7 +292,7 @@ class RoomSimulation {
   /// True camera pose `wTc` (OpenCV camera) in the room frame at [t] s.
   Pose3 truth(double t) {
     final f = phi(t);
-    final alpha = f + _phase;
+    final alpha = f + config.startPhase;
     final p = Vector3(_centre.$1 + _a * math.cos(alpha), _centre.$2 + _b * math.sin(alpha), 1.4 + 0.03 * math.sin(3 * f));
     final yaw = alpha + 0.35 * math.sin(1.5 * f);
     final pitch = 0.05 + 0.08 * math.sin(2 * f);
@@ -247,6 +315,7 @@ class RoomSimulation {
     var yawErr = 0.0;
     Pose3? prevTruth;
     final yawBias = config.yawBiasDegPerM * math.pi / 180;
+    var jumped = false;
     for (var i = 0; i <= n; i++) {
       final t = i / 30;
       final truthNow = truth(t);
@@ -255,8 +324,13 @@ class RoomSimulation {
       } else {
         final dp = truthNow.translation - prevTruth!.translation;
         yawErr += yawBias * dp.length + config.stepNoiseYawDeg * math.pi / 180 * gaussian();
-        final step = rotZ(yawErr).transformed(dp) * (1 + config.scaleError) +
+        var step = rotZ(yawErr).transformed(dp) * (1 + config.scaleError) +
             Vector3(gaussian(), gaussian(), gaussian()) * config.stepNoiseM;
+        if (!jumped && config.jumpAtS != null && t >= config.jumpAtS!) {
+          jumped = true;
+          yawErr += config.jumpYawDeg * math.pi / 180;
+          step += _v(config.jumpM);
+        }
         drifted = Pose3(rotZ(yawErr).multiplied(truthNow.rotation), drifted.translation + step);
       }
       prevTruth = truthNow;

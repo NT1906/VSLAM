@@ -11,7 +11,8 @@ packages) processing and display. Native Swift code (`ios/Runner/ArPlugin.swift`
 owns the ARKit session and CoreMotion; everything after acquisition is Dart.
 
 Processing a saved session so far: Detect markers (section 6) → Build
-map (section 7: keyframes, two baselines, first marker map).
+map (section 7: keyframes, two baselines, first marker map) → Optimize
+(section 8: gyro check, pose graph, optimized map).
 
 ```
 ARKit session ──► ArPlugin.swift ──► vslam/ar_pose   (ARKit pose, ~30 Hz)
@@ -435,7 +436,144 @@ IMU at 100 Hz from the true motion (finite differences, `R_ci`, biases,
 noise); corners projected through the calibrated camera model with 0.5 px
 noise, and the app's own IPPE solver and rejection rules. Fixed seeds.
 
-## 8. Implemented, configured, reused
+## 8. Pose-graph optimizer (WP5)
+
+Spec sections 4.4 and 4.5. Files: `lib/estimation/factors.dart`,
+`lm_solver.dart`, `gyro_check.dart`, `pose_graph.dart`,
+`session_optimizer.dart`; all thresholds in `SlamConfig`.
+
+### 8.1 Variables and perturbation
+
+Variables: keyframe poses `X_k = wTc_k` and marker poses `L_i = wTm_i`
+(SE(3), `Pose3`). Updates use the right perturbation of `Pose3.retract`,
+`δ = [δt; δθ]`:
+
+```
+X ⊞ δ = (R · Exp(δθ), t + R · δt)
+poseError(E) = [t_E; Log R_E]
+```
+
+### 8.2 Factors (`lib/estimation/factors.dart`)
+
+**Odometry** (6-vector) between consecutive keyframes, with ARKit's relative
+pose `Z_k = vTc_k⁻¹ · vTc_k+1`:
+
+```
+r = poseError(Z_k⁻¹ · X_k⁻¹ · X_k+1)
+σ_t = 0.002 m + 0.02 · step,   σ_r = 0.3°
+```
+
+Both σ are multiplied by 10 for an edge across a tracking gap
+(`trackingGapInflation`) or flagged by the gyro check (`gyroCheckInflation`).
+Jacobians with `E = Z⁻¹A⁻¹B` (rotation part `R_E`, `J_r⁻¹ = J_r⁻¹(Log R_E)`):
+
+```
+∂r/∂δ_B = [[R_E, 0], [0, J_r⁻¹]]
+∂r/∂δ_A = [[−R_Zᵀ, R_Zᵀ [t_B]×], [0, −J_r⁻¹ R_Bᵀ]]     (t_B, R_B of A⁻¹B)
+```
+
+**Marker** (8-vector): the four corners `p_j` of `markerObjectPoints(side)`
+projected through the keyframe's intrinsics with distortion
+(`chooseIntrinsics`, so the WP2 calibration):
+
+```
+c_j = X_k⁻¹ · L_i · p_j,   r = [π(c_j) − u_kij]_{j=1..4},   σ = 0.5 px at 960 px
+∂c/∂δ_k = [−I, [c]×],   ∂c/∂δ_i = [R_kᵀR_i, −R_kᵀR_i [p]×]
+```
+
+times the projection Jacobian (with k1, k2). Only detections whose status is
+in `keyframeMarkerStatuses` (`ok`, `ambiguous`) at keyframe times are used;
+the PnP pose only initializes. In relocalization mode `L_i` is fixed and the
+factor has only the pose block.
+
+**Prior** (6-vector) `poseError(P⁻¹ X)`: anchoring mode puts one on every
+surveyed marker (5 mm, 0.5°).
+
+Every Jacobian is checked against central differences at random states in
+`test/factors_test.dart` (relative error < 1e-6).
+
+### 8.3 Robust cost and gating
+
+Marker factors use Huber on the whitened 8-vector norm `s` (δ = 1.345,
+weight `min(1, δ/s)`, iteratively reweighted at each linearization). After
+the first convergence a gating pass removes observations with
+`s > max(5.1, 3 × median s)` and the problem is solved again. 5.1 is the
+99 % quantile of a χ distribution with 8 degrees of freedom. Gated
+observations are listed in `optimization.json`.
+
+### 8.4 Solver (`lib/estimation/lm_solver.dart`)
+
+Levenberg–Marquardt on the manifold. Normal equations `(H + λ D) δ = −g`
+with Marquardt damping `D = diag(H)` (floored at 1e-9). Odometry links only
+consecutive keyframes, so the pose block `H_pp` is block-tridiagonal (6×6
+blocks). The solver eliminates the poses: block Thomas elimination solves
+`H_pp [a | B] = [−g_p | H_pm]` in O(n) for all right-hand sides at once,
+then the small dense marker system (Schur complement)
+
+```
+(H_mm − H_mp B) δ_m = −g_m − H_mp a,     δ_p = a − B δ_m
+```
+
+is solved by Cholesky (6 × markers unknowns). Building `H` throws if a
+factor links two non-consecutive poses, so the structure is checked, not
+assumed. Cost per iteration grows linearly with the number of keyframes.
+
+λ starts at 1e-4, × 10 on a rejected step (at most 12 tries), ÷ 10 on an
+accepted one. Stop when the cost decrease is below 1e-6 × cost (Ceres'
+default function tolerance) or after 100 iterations.
+
+Gauge: mapping mode fixes `X_0` (W is the first keyframe's gravity-aligned
+frame, section 7); anchoring and relocalization fix W through the markers.
+
+### 8.5 Modes and initialization (`lib/estimation/pose_graph.dart`)
+
+| Mode | Fixed | Marker factors | Start |
+| --- | --- | --- | --- |
+| mapping | `X_0` | free `L_i` | incremental mapper (below) |
+| anchoring | nothing | free `L_i` + priors from the survey | first fix |
+| relocalization | all `L_i` (saved map) | pose only | first fix |
+
+**First fix** (anchoring, relocalization): the first keyframe that sees a
+known marker gives `wTc = wTm · cTm⁻¹`; projected to the nearest pose with
+only yaw (W is gravity-aligned), then the odometry chain is carried from it.
+
+**Incremental mapper** (`IncrementalMapper`, mapping mode). Starting the batch
+solve from ARKit's chained odometry fails on a drifting walk: after a lap
+the drift (tens of cm, a few degrees) puts a re-seen marker hundreds of
+pixels from its first-sight position and LM settles in a local minimum
+(simulation: 60 cm RMSE, 1,500 px residuals). The mapper instead adds
+keyframes in time order: propagate the last estimate with odometry; place a
+new marker at first sight; when a placed marker is seen again after
+≥ 8 s (`loopMinGapS`), log a loop closure (predicted vs stored marker
+position), re-place the keyframe from that marker's PnP pose and re-solve
+everything so far. Detections of not-yet-placed markers wait until the
+marker is placed. Its result is the batch start; the same class is the
+incremental (live) mode of spec WP5, to be wired to live recording in WP7.
+
+### 8.6 Gyro check (`lib/estimation/gyro_check.dart`)
+
+For each odometry edge, the gyroscope is integrated between the two
+keyframe times (sample and hold, bias from the IMU rest window or zero),
+rotated into camera axes (`R_ci · R · R_ciᵀ`, `R_ci = appleCameraFromDevice`)
+and compared with ARKit's relative rotation. The edge is flagged when the
+angle between them exceeds `1° + 0.3°/s × Δt`; a flagged edge's σ is
+multiplied by 10. On the simulator a 4° ARKit jump gives 4.08°; every other
+edge stays ≤ 0.15°.
+
+### 8.7 Session step (`lib/estimation/session_optimizer.dart`)
+
+Session screen → **Optimize** runs Build map if needed, then the gyro check
+and the pose graph (mapping mode) in an isolate, and writes:
+
+- `results/traj_optimized.csv`: `kf,t_us,tx,ty,tz,qx,qy,qz,qw,shift_from_arkit_m`;
+- `results/map.json`: the optimized map (`method: pose_graph_mapping`); the
+  first-sight map is kept as `results/map_first_sight.json`;
+- `results/optimization.json`: iterations, costs, time, gated observations,
+  loop closures, gyro check, shift from ARKit, the configuration.
+
+Save map then saves the optimized map.
+
+## 9. Implemented, configured, reused
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -457,4 +595,9 @@ noise, and the app's own IPPE solver and rejection rules. Fixed seeds.
 | Baseline 1 (ARKit chained odometry) | implemented (Dart) | `lib/estimation/baselines.dart` |
 | Baseline 2 (IMU dead reckoning, rest biases) | implemented (Dart) | `lib/estimation/imu_propagator.dart` |
 | First marker map, map files | implemented (Dart) | `lib/mapping/marker_map.dart` |
+| Odometry, marker and prior factors, analytic Jacobians | implemented (Dart) | `lib/estimation/factors.dart`, checked against central differences |
+| Levenberg–Marquardt, Huber, block-tridiagonal + Schur solve | implemented (Dart) | `lib/estimation/lm_solver.dart`; no solver library (none in Dart) |
+| Pose graph, modes, gating, incremental mapper, loop closures | implemented (Dart) | `lib/estimation/pose_graph.dart`, thresholds in `SlamConfig` |
+| Gyro check | implemented (Dart) | `lib/estimation/gyro_check.dart` |
+| Optimize step, result files | implemented (Dart) | `lib/estimation/session_optimizer.dart`, `Isolate.run` |
 | Room simulator for tests | implemented (Dart, tests) | `test/support/simulator.dart`, uses OpenCV's IPPE through the app |

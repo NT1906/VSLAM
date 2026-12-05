@@ -13,6 +13,7 @@ import '../dataset/session_reader.dart';
 import '../dataset/session_store.dart';
 import '../estimation/keyframe_selector.dart';
 import '../estimation/session_baselines.dart';
+import '../estimation/session_optimizer.dart';
 import '../mapping/marker_map.dart';
 import '../vision/aruco_detector.dart';
 import '../vision/session_detection.dart';
@@ -44,6 +45,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   ImuAlignment? _alignment;
   DetectionSummary? _detections;
   BaselineRun? _baselines;
+  OptimizationRun? _optimized;
   String? _savedMap;
   double? _progress;
 
@@ -122,12 +124,36 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     if (mounted) {
       setState(() {
         _baselines = run;
+        _optimized = null;
         _savedMap = null;
       });
     }
   });
 
-  /// Saves the map just built as `maps/<room>.json`.
+  /// WP5: gyroscope check and the pose graph in mapping mode (runs Build
+  /// map first when needed); writes `traj_optimized.csv`, the optimized
+  /// `map.json` and `optimization.json`.
+  Future<void> _optimize(SessionData data) => _run(() async {
+    final calibration = await CalibrationResult.load(widget.store.root);
+    final run = await processSessionOptimization(
+      data,
+      calibration: calibration,
+      detector: widget.detector,
+      onProgress: (f) {
+        if (mounted) setState(() => _progress = f);
+      },
+    );
+    if (mounted) {
+      setState(() {
+        _baselines = run.baselines;
+        _optimized = run;
+        _savedMap = null;
+      });
+    }
+  });
+
+  /// Saves the optimized map when there is one, else the first-sight map,
+  /// as `maps/<room>.json`.
   Future<void> _saveMap(BaselineRun run) async {
     final room = await showDialog<String>(
       context: context,
@@ -135,7 +161,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     );
     if (room == null || room.isEmpty) return;
     await _run(() async {
-      final file = await MapStore(widget.store.root).save(room, run.map);
+      final file = await MapStore(widget.store.root).save(room, _optimized?.map(DateTime.now()) ?? run.map);
       if (mounted) setState(() => _savedMap = 'maps/${file.uri.pathSegments.last}');
     });
   }
@@ -195,7 +221,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               ],
               if (_baselines case final b?) ...[
                 const SizedBox(height: 8),
-                _InfoCard(rows: _baselineRows(b, _savedMap)),
+                _InfoCard(rows: _baselineRows(b, _optimized == null ? _savedMap : null)),
+              ],
+              if (_optimized case final o?) ...[
+                const SizedBox(height: 8),
+                _InfoCard(rows: _optimizationRows(o, _savedMap)),
               ],
               const SizedBox(height: 12),
               if (_busy) LinearProgressIndicator(value: _progress),
@@ -241,6 +271,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                     onPressed: _busy ? null : () => _buildMap(data),
                     icon: const Icon(Icons.map_outlined),
                     label: const Text('Build map'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _optimize(data),
+                    icon: const Icon(Icons.hub_outlined),
+                    label: const Text('Optimize'),
                   ),
                   if (_baselines case final b?)
                     OutlinedButton.icon(
@@ -331,6 +366,51 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       ),
       if (b.unplacedIds.isNotEmpty) ('Not placed', 'IDs ${b.unplacedIds.join(', ')} (no accepted detection in a keyframe)'),
       ('Saved', 'results/$trajArkitFile, $trajImuFile, $mapFile, $baselinesSummaryFile${savedMap == null ? '' : '; $savedMap'}'),
+    ];
+  }
+
+  static List<(String, String)> _optimizationRows(OptimizationRun o, String? savedMap) {
+    String cm(double m) => '${(m * 100).toStringAsFixed(1)} cm';
+    final r = o.result;
+    final shift = o.shiftFromArkit;
+    final flagged = o.flagged;
+    return [
+      ('Pose graph', '${r.mode.code}: ${r.poses.length} keyframes, ${r.markers.length} markers, ${r.markerFactors} marker factors'),
+      (
+        'Solve',
+        'incremental ${r.incrementalSolves} re-optimizations (${r.incrementalIterations} iterations), '
+            'final ${r.first.iterations}${r.second == null ? '' : ' + ${r.second!.iterations} after gating'} iterations, '
+            'cost ${r.first.initialCost.toStringAsFixed(1)} → ${r.finalCost.toStringAsFixed(1)}, '
+            '${r.elapsedMs.toStringAsFixed(0)} ms${r.first.converged ? '' : ' (NOT converged)'}',
+      ),
+      ('Gated', r.gated.isEmpty ? 'none' : [for (final g in r.gated) 'kf ${g.keyframe} ID ${g.markerId} (${g.whitenedNorm.toStringAsFixed(1)})'].join(', ')),
+      (
+        'Loop closures',
+        r.loopClosures.isEmpty
+            ? 'none (no marker seen again after ${o.config.loopMinGapS.toStringAsFixed(0)} s)'
+            : [for (final l in r.loopClosures) 'ID ${l.markerId} at kf ${l.keyframe} after ${l.gapS.toStringAsFixed(1)} s: ${cm(l.residualM)}'].join('\n'),
+      ),
+      (
+        'Gyro check',
+        o.gyroChecks.isEmpty
+            ? 'not run'
+            : '${flagged.length} of ${o.gyroChecks.length} edges flagged'
+                '${flagged.isEmpty ? '' : ' (${[for (final g in flagged) 'edge ${g.edge}: ${g.differenceDeg.toStringAsFixed(1)}°'].join(', ')})'}; '
+                'bias ${o.gyroBiasSource}',
+      ),
+      (
+        'vs ARKit (b1)',
+        shift.isEmpty ? '—' : 'moved ${cm(shift.reduce((a, b) => a + b) / shift.length)} mean, ${cm(shift.reduce((a, b) => a > b ? a : b))} max, ${cm(shift.last)} at the end',
+      ),
+      (
+        'Markers',
+        [
+          for (final id in r.markers.keys.toList()..sort())
+            'ID $id: (${r.markers[id]!.translation.x.toStringAsFixed(2)}, ${r.markers[id]!.translation.y.toStringAsFixed(2)}, '
+                '${r.markers[id]!.translation.z.toStringAsFixed(2)}) m',
+        ].join('\n'),
+      ),
+      ('Saved', 'results/$trajOptimizedFile, $mapFile (first sight: $mapFirstSightFile), $optimizationSummaryFile${savedMap == null ? '' : '; $savedMap'}'),
     ];
   }
 

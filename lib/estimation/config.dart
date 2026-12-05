@@ -21,6 +21,20 @@ class SlamConfig {
     this.imuRestMaxGyroStd = 0.03,
     this.imuRestMaxAccStd = 0.15,
     this.imuRestMaxGyroMean = 0.05,
+    this.odometrySigmaT0M = 0.002,
+    this.odometrySigmaTPerM = 0.02,
+    this.odometrySigmaRDeg = 0.3,
+    this.trackingGapInflation = 10,
+    this.huberDelta = 1.345,
+    this.gyroCheckMinDeg = 1.0,
+    this.gyroCheckDegPerS = 0.3,
+    this.gyroCheckInflation = 10,
+    this.gateMinWhitened = 5.1,
+    this.gateMedianFactor = 3.0,
+    this.anchorSigmaM = 0.005,
+    this.anchorSigmaDeg = 0.5,
+    this.loopMinGapS = 8.0,
+    this.lmMaxIterations = 100,
   });
 
   /// A detection is rejected when its shortest image edge is shorter than
@@ -103,6 +117,52 @@ class SlamConfig {
   /// the 2 s window). The iPhone 15's gyro bias at rest was within
   /// 0.002 rad/s (check 1.3), so 0.05 leaves a wide margin.
   final double imuRestMaxGyroMean;
+
+  // ---- Pose graph (spec 4.4, 4.5, WP5) ------------------------------------
+
+  /// Odometry factor noise per axis: translation σ = [odometrySigmaT0M] +
+  /// [odometrySigmaTPerM] × step length (m), rotation σ =
+  /// [odometrySigmaRDeg] per keyframe step. Spec starting values.
+  final double odometrySigmaT0M;
+  final double odometrySigmaTPerM;
+  final double odometrySigmaRDeg;
+
+  /// Both σ of an edge are multiplied by this when ARKit lost tracking
+  /// between its keyframes (it may have relocalized).
+  final double trackingGapInflation;
+
+  /// Huber threshold on the norm of a marker factor's whitened 8-vector
+  /// (spec 4.4; 1.345 gives 95 % efficiency for Gaussian noise).
+  final double huberDelta;
+
+  /// Gyroscope check: an edge is flagged when the gyro and ARKit rotations
+  /// differ by more than [gyroCheckMinDeg] + [gyroCheckDegPerS] × Δt
+  /// (degrees). The time term covers an uncorrected gyro bias (iPhone 15 at
+  /// rest: ≈ 0.002 rad/s = 0.11°/s, check 1.3) on long keyframe gaps.
+  final double gyroCheckMinDeg;
+  final double gyroCheckDegPerS;
+
+  /// Both σ of a flagged edge are multiplied by this.
+  final double gyroCheckInflation;
+
+  /// Gating pass (spec 6): after the first convergence, a marker
+  /// observation is dropped when its whitened residual norm exceeds both
+  /// [gateMinWhitened] (≈ √χ²₈(0.999) = √26.1: unlikely for 8 Gaussian
+  /// numbers at the assumed σ) and [gateMedianFactor] × the median norm (so
+  /// that a σ that is too small for real data does not drop everything).
+  final double gateMinWhitened;
+  final double gateMedianFactor;
+
+  /// Anchoring mode: prior σ on each surveyed marker pose, per axis.
+  final double anchorSigmaM;
+  final double anchorSigmaDeg;
+
+  /// A marker seen again after at least this many seconds unseen counts as
+  /// a loop closure; its predicted-versus-stored position is logged.
+  final double loopMinGapS;
+
+  /// Levenberg–Marquardt iteration cap (spec 6: converge in < 50).
+  final int lmMaxIterations;
 
   /// Ambiguity threshold on the second solution's RMS for a best RMS of
   /// [bestRms].
