@@ -307,6 +307,12 @@ Future<List<TrajectoryRow>> readTrajectory(File file) async {
   ];
 }
 
+/// The detections of the marker IDs in [ids] only (WP8 marker subset:
+/// the same recording processed as if only those markers existed); all of
+/// them when [ids] is null.
+List<(int, MarkerObservation)> onlyMarkers(List<(int, MarkerObservation)> detections, Set<int>? ids) =>
+    ids == null ? detections : [for (final d in detections) if (ids.contains(d.$2.id)) d];
+
 /// The session-screen action: detects markers first when
 /// `results/detections.csv` does not exist yet, then computes and writes
 /// the WP4 results. [onProgress] reports detection progress (0–1).
@@ -315,6 +321,7 @@ Future<BaselineRun> processSessionBaselines(
   CalibrationResult? calibration,
   MarkerDetector detector = const ArucoMarkerDetector(),
   SlamConfig config = const SlamConfig(),
+  Set<int>? markerIds,
   void Function(double fraction)? onProgress,
 }) async {
   final csv = File('${data.directory.path}/${SessionFiles.results}/$detectionsFile');
@@ -326,7 +333,7 @@ Future<BaselineRun> processSessionBaselines(
       onProgress: (done, total) => onProgress?.call(done / total),
     );
   }
-  final run = computeBaselines(data, await readDetections(data.directory), config: config);
+  final run = computeBaselines(data, onlyMarkers(await readDetections(data.directory), markerIds), config: config);
   await writeBaselineResults(data.directory, run);
   return run;
 }

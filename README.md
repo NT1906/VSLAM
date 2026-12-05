@@ -22,7 +22,7 @@ the remaining work in `docs/HANDOFF.md`.
 | Pose-graph optimizer | **Done in code (WP5).** Odometry and marker-corner factors with analytic Jacobians, own Levenberg–Marquardt (Huber, gating pass, block-tridiagonal + Schur solve), gyroscope check, loop closures, mapping / anchoring / relocalization modes. Session screen → Optimize writes `results/traj_optimized.csv`, the optimized `map.json`, `optimization.json`. Simulation: mapping RMSE 20–22 cm → 3–5 cm, anchoring < 0.7 cm. WP4 recording: 6 iterations, 59 ms. |
 | Anchoring, relocalization | **Done in code (WP6).** Room ground truth `ground_truth/<room>.json` (tape-measured frame, surveyed markers as centre + facing, floor checkpoints). Recording settings → Relocalize against map: the camera screen shows the time to first fix and the pose in the map. Optimize → Anchoring (ground truth) or Relocalization (saved map), with time to first fix in `optimization.json`. Simulation: anchoring 0.6 cm, relocalization 0.5 cm, live fix from one marker within 4.7 cm. |
 | Map view, processing, diagnostics | **Done in code (WP7).** Session screen → Map: top-down view with the optimized, ARKit and IMU trajectories, markers with ID and facing, scale bar, pinch zoom, tap a marker for its pose and counts. Optimize opens a processing screen: mode (mapping / anchoring / relocalize), marker observations on/off, gyroscope check on/off, progress. While recording, the pose graph runs incrementally; camera screen → map icon shows the live map. Diagnostics add markers in view, detection rate and time, the live graph, the time offset and the last optimization. |
-| Evaluation, export | Not started (WP8). |
+| Evaluation, export | **Done in code (WP8).** While recording, Checkpoint marks when the camera is over a floor cross. After Optimize the run is evaluated (optionally against a room survey): checkpoint error, start–end drift and drift per metre, heading error, marker position and orientation error, loop-closure residuals, time to first fix, detection rate and time, optimization time; for the optimized, ARKit-only and IMU-only trajectories. Session screen → Results: the latest run and a table of all runs; share as CSV. Processing screen: marker subset (sparse vs dense) and the survey to evaluate against. Sessions list → table icon exports every session's metrics. |
 
 ## What the app does now
 
@@ -124,7 +124,10 @@ numerical derivatives, the pose graph against the spec section 6 thresholds
 on the simulator, ground-truth files, relocalization (live rule, time to
 first fix, anchoring from a ground-truth file), the map view (data,
 transform, marker tap, pinch zoom), markers on/off, the live incremental
-mapper against the batch path, the live map and diagnostics, replays of the real WP4
+mapper against the batch path, the live map and diagnostics, every
+evaluation metric against hand-computed values, the evaluation of simulated
+runs with checkpoint visits, the marker subset, the results screen and
+checkpoint marking, replays of the real WP4
 recording (skipped when it is absent), and
 widget tests of recording and managing sessions. OpenCV runs under
 `flutter test` on macOS. The native ARKit and CoreMotion code can only be tested on a
@@ -132,4 +135,6 @@ device: see `docs/DEVICE_CHECKS.md`.
 
 ## Next steps
 
-See `docs/SPEC.md` section 5 (work package WP8) and `docs/PROGRESS.md`.
+All work packages are done in code. Next: the device checks still open
+(WP6, WP7, WP8) together with the five handout experiments
+(`docs/EXPERIMENTS.md`, `docs/DEVICE_CHECKS.md`); see `docs/PROGRESS.md`.

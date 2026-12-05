@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../dataset/live_source.dart';
 import '../dataset/session_meta.dart';
 import '../dataset/session_recorder.dart';
+import '../dataset/session_files.dart';
 import '../dataset/session_store.dart';
 import '../dataset/session_writer.dart';
 import '../slam/ar_pose.dart';
@@ -68,6 +69,10 @@ class SessionController extends ChangeNotifier {
   /// Frames written so far in the current recording.
   int get recordedFrames => _recorder?.writer.frameCount ?? 0;
 
+  /// Checkpoints marked in the current recording: (time, name).
+  List<(int, String)> get checkpointMarks => List.unmodifiable(_marks);
+  final List<(int, String)> _marks = [];
+
   /// The most recently saved session.
   SessionEntry? get lastSaved => _lastSaved;
 
@@ -95,6 +100,7 @@ class SessionController extends ChangeNotifier {
     _trackedPoses = 0;
     _saveError = null;
     _lastSaved = null;
+    _marks.clear();
     slam.onPose = _onPose;
     _startRecorder();
     if (slam.isReady) slam.startRecording();
@@ -143,6 +149,29 @@ class SessionController extends ChangeNotifier {
       _saving = false;
       notifyListeners();
     }
+  }
+
+  /// Marks that the camera is over floor checkpoint [name] now (WP8): the
+  /// time of the latest camera frame (sensor clock) and the name go to the
+  /// session's `checkpoints.csv`. Returns an error text, or null.
+  Future<String?> markCheckpoint(String name) async {
+    final recorder = _recorder;
+    final t = slam.lastFrameTime;
+    if (!_running || recorder == null) return 'Not recording';
+    if (t == null) return 'No camera frame yet';
+    final clean = name.replaceAll(RegExp(r'[,\n\r]'), ' ').trim();
+    if (clean.isEmpty) return 'Empty checkpoint name';
+    final tUs = t.microsecondsSinceEpoch;
+    try {
+      final f = File('${recorder.writer.directory.path}/${SessionFiles.checkpoints}');
+      final header = await f.exists() ? '' : '${SessionFiles.checkpointsHeader}\n';
+      await f.writeAsString('$header$tUs,$clean\n', mode: FileMode.append, flush: true);
+    } on FileSystemException catch (e) {
+      return 'Could not save the checkpoint: ${e.message}';
+    }
+    _marks.add((tUs, clean));
+    notifyListeners();
+    return null;
   }
 
   void reset() {

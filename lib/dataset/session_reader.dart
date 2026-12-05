@@ -29,6 +29,7 @@ class SessionData {
     required this.frames,
     required this.poses,
     required this.imu,
+    this.checkpoints = const [],
   });
 
   final Directory directory;
@@ -36,6 +37,10 @@ class SessionData {
   final List<FrameRecord> frames;
   final List<PoseEvent> poses;
   final List<ImuEvent> imu;
+
+  /// Floor checkpoints marked during the recording: (time, name), in time
+  /// order.
+  final List<(int, String)> checkpoints;
 
   int count(ImuSensor sensor) => imu.where((e) => e.sensor == sensor).length;
 
@@ -105,7 +110,15 @@ abstract final class SessionReader {
         ),
     ];
 
-    return SessionData(directory: dir, meta: meta, frames: frames, poses: poses, imu: imu);
+    final checkpoints = <(int, String)>[];
+    if (await File('${dir.path}/${SessionFiles.checkpoints}').exists()) {
+      for (final row in await _rows(dir, SessionFiles.checkpoints, SessionFiles.checkpointsHeader)) {
+        checkpoints.add((int.parse(row[0]), row[1]));
+      }
+      checkpoints.sort((a, b) => a.$1.compareTo(b.$1));
+    }
+
+    return SessionData(directory: dir, meta: meta, frames: frames, poses: poses, imu: imu, checkpoints: checkpoints);
   }
 
   static Future<Uint8List?> _loadImage(String? path) async {

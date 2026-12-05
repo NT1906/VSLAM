@@ -52,6 +52,10 @@ class SlamService extends ChangeNotifier {
   /// Size and AR SDK intrinsics of the most recent camera frame.
   CameraIntrinsics? get lastIntrinsics => _lastIntrinsics;
 
+  /// Capture time of the most recent camera frame (sensor clock).
+  DateTime? get lastFrameTime => _lastFrameTime;
+  DateTime? _lastFrameTime;
+
   /// Asks the platform to stream frames at up to [hz] (0 stops them).
   Future<void> setFrameRate(double hz) async {
     _frameRateHz = hz;
@@ -177,6 +181,7 @@ class SlamService extends ChangeNotifier {
     _frameWindowStart ??= now;
     _frameCount++;
     _lastIntrinsics = frame.intrinsics;
+    _lastFrameTime = frame.time;
     final window = now.difference(_frameWindowStart!).inMilliseconds;
     if (window >= 2000) {
       _measuredFrameHz = _frameCount * 1000 / window;

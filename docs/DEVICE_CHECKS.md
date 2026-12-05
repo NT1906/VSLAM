@@ -424,3 +424,30 @@ replaces the live mapping view) or during the closed-loop experiment.
 
 Report: the last re-optimization time from Diagnostics, and whether the
 live map stuttered.
+
+## WP8: evaluation and export
+
+All metrics are tested on the Mac with hand-computed values and the
+simulated room (`test/evaluation_test.dart`), and computed on the real WP4
+recording. What only the phone can show: the Checkpoint button during a
+real walk, and sharing the CSV. Do it during the experiments (it needs the
+surveyed room for the checkpoint errors).
+
+### 8.1 Checkpoints, results and export (during an experiment)
+
+1. Before recording, copy the room's `ground_truth/<room>.json` to the
+   phone (EXPERIMENTS.md, room survey).
+2. Record a closed loop, marking each tape cross with **Checkpoint**
+   (EXPERIMENTS.md, marking checkpoints). Expected: "Checkpoint A marked",
+   the button counts up.
+3. Stop. Session screen → Optimize → Evaluate against ground truth: the
+   room → Process. Then **Results**.
+   Expected: the table shows Optimized, ARKit only, IMU only with checkpoint
+   RMS filled in; optimized lower than ARKit only.
+4. Optimize again with one marker chip off. Results → "All runs" has two
+   rows.
+5. Results → share icon → AirDrop to the Mac. Sessions list → table icon
+   shares all sessions' metrics.
+
+Report: the checkpoint RMS of Optimized and ARKit only, and whether the CSV
+opened on the Mac.

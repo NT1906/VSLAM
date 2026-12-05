@@ -28,10 +28,10 @@ handout `docs/IE415_handout.pdf`.
 | WP5 pose-graph optimizer | done | pass | run on the WP4 recording on the Mac; phone timing optional |
 | WP6 anchoring, relocalization | done | pass | repeat run pending; anchoring needs a tape-measured survey |
 | WP7 map view, interface | done | pass | live map timing on the phone pending |
-| WP8 evaluation, export | not started | | |
+| WP8 evaluation, export | done | pass | checkpoint marking and CSV share on the phone pending (with the experiments) |
 
-Last full check (WP4 commit `05398ab`): `flutter analyze` no issues,
-`flutter test` 96 pass, `flutter build ios --debug --no-codesign` and
+Last full check (WP8, 2026-12-05): `flutter analyze` no issues,
+`flutter test` 141 pass, `flutter build ios --debug --no-codesign` and
 `--release --no-codesign` pass.
 
 **Phone change:** WP1–WP3 device results come from the original iPhone 15

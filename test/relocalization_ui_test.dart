@@ -9,6 +9,7 @@ import 'package:vslam/dataset/session_files.dart';
 import 'package:vslam/dataset/session_store.dart';
 import 'package:vslam/estimation/session_optimizer.dart';
 import 'package:vslam/evaluation/ground_truth.dart';
+import 'package:vslam/evaluation/session_metrics.dart' show readLatestMetricsSync;
 import 'package:vslam/main.dart';
 import 'package:vslam/mapping/marker_map.dart';
 import 'package:vslam/screens/session_detail_screen.dart';
@@ -72,6 +73,10 @@ void main() {
     await tester.tap(find.text('Anchoring'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(DropdownButtonFormField<String>, 'sim-room'), findsOneWidget);
+    // WP8: the same survey is chosen for the evaluation.
+    expect(find.widgetWithText(DropdownButtonFormField<String?>, 'sim-room'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Process'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Process')));
 
     final summary = File('${dir.path}/${SessionFiles.results}/$optimizationSummaryFile');
@@ -88,6 +93,12 @@ void main() {
     final map = (await tester.runAsync(() => MarkerMap.load(File('${dir.path}/${SessionFiles.results}/$mapFile'))))!;
     expect(map.method, 'pose_graph_anchoring');
     expect(map.frame, startsWith('W = room frame of ground_truth/sim-room.json'));
+    // WP8: evaluated against the survey; a Results button appears.
+    final metrics = readLatestMetricsSync(dir)!;
+    expect(metrics['ground_truth'], 'sim room');
+    expect(metrics['alignment'], startsWith('none needed'));
+    await tester.scrollUntilVisible(find.text('Results'), -200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Results'), findsOneWidget);
   });
 
   testWidgets('camera screen: choosing a saved map shows live relocalization; a mapped marker fixes the pose', (tester) async {

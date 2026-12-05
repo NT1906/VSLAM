@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../dataset/session_store.dart';
+import '../evaluation/ground_truth.dart';
 import '../mapping/marker_map.dart';
 import '../services/live_relocalization.dart';
 import '../services/session_controller.dart';
@@ -262,6 +263,12 @@ class _RecordingBar extends StatelessWidget {
               Expanded(
                 child: Text(text, style: theme.textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
+              if (session.isRunning && session.store != null)
+                TextButton.icon(
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: Text('Checkpoint${session.checkpointMarks.isEmpty ? '' : ' (${session.checkpointMarks.length})'}'),
+                  onPressed: () => _markCheckpoint(context, session),
+                ),
               if (!session.isRunning && !session.isSaving)
                 Icon(
                   Icons.edit_outlined,
@@ -273,6 +280,68 @@ class _RecordingBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Asks which floor checkpoint the camera is over and marks it (WP8).
+Future<void> _markCheckpoint(BuildContext context, SessionController session) async {
+  final store = session.store;
+  final names = store == null ? const <String>[] : GroundTruthStore(store.root).checkpointNamesSync();
+  final name = await showDialog<String>(context: context, builder: (_) => _CheckpointDialog(names: names));
+  if (name == null || !context.mounted) return;
+  final error = await session.markCheckpoint(name);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(error ?? 'Checkpoint $name marked'), duration: const Duration(seconds: 2)),
+  );
+}
+
+class _CheckpointDialog extends StatefulWidget {
+  const _CheckpointDialog({required this.names});
+
+  final List<String> names;
+
+  @override
+  State<_CheckpointDialog> createState() => _CheckpointDialogState();
+}
+
+class _CheckpointDialogState extends State<_CheckpointDialog> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Over which checkpoint?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Camera pointing straight down, the tape cross in the middle of the view.'),
+          const SizedBox(height: 8),
+          if (widget.names.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in widget.names) ActionChip(label: Text(n), onPressed: () => Navigator.pop(context, n)),
+              ],
+            ),
+          TextField(controller: _text, decoration: const InputDecoration(labelText: 'Other name')),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _text.text.trim().isEmpty ? null : _text.text.trim()),
+          child: const Text('Mark'),
+        ),
+      ],
     );
   }
 }

@@ -16,6 +16,8 @@ import 'package:vslam/calibration/camera_calibration.dart';
 import 'package:vslam/dataset/session_reader.dart';
 import 'package:vslam/estimation/session_baselines.dart';
 import 'package:vslam/estimation/session_optimizer.dart';
+import 'package:vslam/evaluation/session_metrics.dart';
+import 'package:vslam/vision/session_detection.dart';
 
 String _defaultSession() =>
     '${Platform.environment['HOME']}/Documents/IE415/recordings/2026-12-05_12-25-58_wp4-room';
@@ -77,5 +79,26 @@ void main() {
     }
     expect(run.result.poses, hasLength(run.baselines.keyframes.length));
     expect(run.result.markers.keys, containsAll([0, 1, 2, 3, 4]));
+  }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('WP8 on the WP4 recording: metrics without ground truth', () async {
+    final calibration = CalibrationResult.fromJson(
+      jsonDecode(File('${dir.parent.path}/calibration.json').readAsStringSync()) as Map<String, dynamic>,
+    );
+    final data = await SessionReader.read(dir);
+    final run = await processSessionOptimization(data, calibration: calibration);
+    // In memory only: the recording folder keeps no metrics files from tests.
+    final m = evaluateRun(data, run, await readDetections(dir), detectionSummary: await readDetectionSummary(dir));
+    for (final t in m.trajectories) {
+      final e = t.endpoint!;
+      // ignore: avoid_print
+      print('${t.name}: path ${t.lengthM.toStringAsFixed(2)} m, start-end gap ${(e.gapM * 100).toStringAsFixed(1)} cm '
+          '(${(e.perMetre * 100).toStringAsFixed(2)} % of ${e.distanceM.toStringAsFixed(2)} m)');
+    }
+    // ignore: avoid_print
+    print('detection rate ${((m.detectionRate ?? 0) * 100).toStringAsFixed(1)} %, optimization ${m.optimizationMs.toStringAsFixed(0)} ms, '
+        '${m.loopResidualsM.length} loop closures');
+    expect(m.trajectories.map((t) => t.name), containsAll(['optimized', 'arkit']));
+    expect(m.csvRows(), isNotEmpty);
   }, skip: skip, timeout: const Timeout(Duration(minutes: 5)));
 }

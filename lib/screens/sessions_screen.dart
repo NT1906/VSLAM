@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../dataset/session_store.dart';
+import '../evaluation/session_metrics.dart';
 import 'session_detail_screen.dart';
 
 /// Saved recordings, newest first. Tap one to open it.
@@ -23,12 +27,30 @@ class _SessionsScreenState extends State<SessionsScreen> {
     });
   }
 
+  /// Every session's `metrics.csv` in one file (WP8), shared.
+  Future<void> _exportMetrics(Rect origin) async {
+    final file = File('${widget.store.tempDir.path}/all_metrics.csv')..writeAsStringSync(combinedMetricsCsv(widget.store.sessionsDir));
+    await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], sharePositionOrigin: origin));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sessions'),
-        actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh', onPressed: _reload)],
+        actions: [
+          Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.table_chart_outlined),
+              tooltip: 'Export all metrics',
+              onPressed: () {
+                final box = context.findRenderObject() as RenderBox?;
+                _exportMetrics(box == null ? Rect.zero : box.localToGlobal(Offset.zero) & box.size);
+              },
+            ),
+          ),
+          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh', onPressed: _reload),
+        ],
       ),
       body: FutureBuilder<List<SessionEntry>>(
         future: _entries,

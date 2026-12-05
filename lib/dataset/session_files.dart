@@ -8,6 +8,8 @@
 ///   frames/000001.jpg
 ///   arkit_poses.csv   t_us, tx, ty, tz, qx, qy, qz, qw, tracking_state
 ///   imu.csv           t_us, sensor, x, y, z
+///   checkpoints.csv   t_us, name   (floor checkpoints marked while
+///                     recording, WP8; only when some were marked)
 ///   results/          written by processing (later packages)
 /// ```
 ///
@@ -22,10 +24,12 @@ abstract final class SessionFiles {
   static const poses = 'arkit_poses.csv';
   static const imu = 'imu.csv';
   static const results = 'results';
+  static const checkpoints = 'checkpoints.csv';
 
   static const framesHeader = 'index,t_us,file,fx,fy,cx,cy,tracking_state,tx,ty,tz,qx,qy,qz,qw';
   static const posesHeader = 't_us,tx,ty,tz,qx,qy,qz,qw,tracking_state';
   static const imuHeader = 't_us,sensor,x,y,z';
+  static const checkpointsHeader = 't_us,name';
 
   /// `frames/000001.jpg` for index 1.
   static String frameFile(int index) => '$frameDir/${index.toString().padLeft(6, '0')}.jpg';

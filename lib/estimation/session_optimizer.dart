@@ -113,6 +113,8 @@ class OptimizationRun {
     this.knownFrame,
     this.firstFix,
     this.useMarkers = true,
+    this.markerIds,
+    this.gyroCheckOn = true,
   });
 
   final BaselineRun baselines;
@@ -131,6 +133,18 @@ class OptimizationRun {
 
   /// False when the run used no marker factors (processing screen switch).
   final bool useMarkers;
+
+  /// The marker IDs the run used, or null for all (WP8 marker subset).
+  final Set<int>? markerIds;
+  final bool gyroCheckOn;
+
+  /// Short description of the run's settings, e.g.
+  /// `mapping · markers 0+2+4 · gyro off` (no commas: it is a CSV field).
+  String get label => [
+        result.mode.code,
+        if (!useMarkers) 'markers off' else if (markerIds != null) 'markers ${(markerIds!.toList()..sort()).join('+')}',
+        if (!gyroCheckOn) 'gyro off',
+      ].join(' · ');
 
   /// `w T w0`: from the mapping frame W0 of the baselines (`traj_arkit.csv`,
   /// `traj_imu.csv`, the first-sight map) to this run's W. Identity in
@@ -176,6 +190,9 @@ class OptimizationRun {
       'session': baselines.sessionName,
       'mode': result.mode.code,
       'use_markers': useMarkers,
+      'marker_ids': ?(markerIds == null ? null : (markerIds!.toList()..sort())),
+      'gyro_check_on': gyroCheckOn,
+      'label': label,
       'keyframes': result.poses.length,
       'markers': result.markers.keys.toList()..sort(),
       'marker_factors': result.markerFactors,
@@ -268,6 +285,7 @@ Future<OptimizationRun> processSessionOptimization(
   String? knownSource,
   String? knownFrame,
   bool useMarkers = true,
+  Set<int>? markerIds,
   MarkerDetector detector = const ArucoMarkerDetector(),
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
@@ -277,9 +295,16 @@ Future<OptimizationRun> processSessionOptimization(
   DateTime? created,
 }) async {
   onStage?.call('Marker detection, keyframes, baselines');
-  final baselines = await processSessionBaselines(data, calibration: calibration, detector: detector, config: config, onProgress: onProgress);
+  final baselines = await processSessionBaselines(
+    data,
+    calibration: calibration,
+    detector: detector,
+    config: config,
+    markerIds: markerIds,
+    onProgress: onProgress,
+  );
   onStage?.call('Gyroscope check and pose graph');
-  final detections = await readDetections(data.directory);
+  final detections = onlyMarkers(await readDetections(data.directory), markerIds);
   final run = optimizeBaselineRun(
     data,
     baselines,
@@ -290,6 +315,7 @@ Future<OptimizationRun> processSessionOptimization(
     knownSource: knownSource,
     knownFrame: knownFrame,
     useMarkers: useMarkers,
+    markerIds: markerIds,
     config: config,
     rCI: rCI,
     gyroCheck: gyroCheck,
@@ -312,6 +338,7 @@ OptimizationRun Function() optimizeBaselineRun(
   String? knownSource,
   String? knownFrame,
   bool useMarkers = true,
+  Set<int>? markerIds,
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
   bool gyroCheck = true,
@@ -356,6 +383,8 @@ OptimizationRun Function() optimizeBaselineRun(
         knownFrame: knownFrame,
         firstFix: timing,
         useMarkers: useMarkers,
+        markerIds: markerIds,
+        gyroCheckOn: gyroCheck,
       );
 }
 

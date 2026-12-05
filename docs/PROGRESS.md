@@ -661,6 +661,52 @@ Device check (`DEVICE_CHECKS.md` WP7): not run yet. It can be done during
 the WP6 repeat run or the experiments (live map smoothness and the
 re-optimization time on the phone; map screen on a real session).
 
+### WP8 evaluation and export: done in code, device check pending
+
+Done (method: `DESIGN.md` section 11):
+- Checkpoint visits: **Checkpoint** button while recording →
+  `checkpoints.csv` (`t_us,name`, latest frame time); read into
+  `SessionData.checkpoints`.
+- `lib/evaluation/metrics.dart`: error stats, pose at any time from
+  keyframes + ARKit motion, yaw-and-translation alignment, endpoint drift,
+  heading and rotation errors.
+- `lib/evaluation/session_metrics.dart`: `evaluateRun` (per trajectory:
+  path length, start–end gap, drift per metre, checkpoint and heading
+  errors; per run: marker errors, loop residuals, first fix, detection,
+  optimization), `metrics.json` and appended `metrics.csv`, CSV reading,
+  run comparison and the all-sessions CSV.
+- Marker subset: `markerIds` through baselines and Optimize; run label
+  (`mapping · markers 0+2 · gyro off`) in `optimization.json` and the CSV.
+- Processing screen: marker chips and "Evaluate against ground truth";
+  evaluation runs after Optimize. Session screen → **Results**
+  (`lib/screens/results_screen.dart`, share CSV/JSON); sessions list →
+  export all metrics.
+- Tests: `test/evaluation_test.dart` (each metric against hand-computed
+  values, simulated evaluation with six checkpoint visits, marker subset,
+  CSV, results screen, checkpoint button); the anchoring widget test now
+  also checks the metrics file and the Results button; the real WP4
+  recording is evaluated without ground truth.
+
+Results (simulation, reference walk seed 1, six checkpoint visits):
+- Checkpoint RMS: mapping 1.87 cm, anchoring 0.65 cm, ARKit only 21.76 cm.
+- Heading error mean 0.78° (ARKit only 5.00°); marker error mean 1.90 cm
+  and 0.32° after the yaw-and-translation fit; start–end drift 0.03 % of
+  the path (ARKit only 1.41 %).
+
+Real WP4 recording (no survey): optimized path 1.92 m, start–end gap
+38.2 cm (the walk did not end where it began, so this is not drift);
+detection rate 83.4 %; optimization 55 ms; no loop closures. IMU only
+diverges (86 m), as expected for dead reckoning.
+
+Checks (2026-12-05):
+- `flutter analyze`: no issues.
+- `flutter test`: 141 pass (130 after WP7 + 11 new).
+- `flutter build ios --debug --no-codesign` and `--release --no-codesign`:
+  pass.
+
+Device check (`DEVICE_CHECKS.md` WP8): not run yet; done with the
+experiments, since it needs the surveyed room.
+
 ## Decisions
 
 - IMU on iOS read directly from CoreMotion in `ArPlugin.swift`
@@ -740,6 +786,12 @@ re-optimization time on the phone; map screen on a real session).
 - WP7: the live path has no gyroscope check (no IMU samples kept between
   keyframes); the batch Optimize is the result of record.
 - WP7: the map is top-down only (x, y); heights are in the marker sheet.
+- WP8: checkpoint errors are horizontal only (the camera is held above the
+  floor cross); drift per metre divides by the optimized path length so all
+  trajectories of a run share one distance.
+- WP8: mapping and relocalization runs are put into the survey frame by a
+  yaw-and-translation fit on the markers (gravity is shared), so their
+  marker errors are shape errors; anchoring needs no fit.
 - WP6: time to first fix is reported both from Start and from the first
   ARKit-tracked frame, since relocalization cannot happen before ARKit
   tracks; the recorded value is the batch one (every frame), the live one
@@ -754,6 +806,6 @@ re-optimization time on the phone; map screen on a real session).
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-WP8 (evaluation and export). Device checks still to run: WP6 (repeat
-run; anchoring once the room is surveyed) and WP7 (live map), best done
-together with the experiments.
+All work packages are done in code. Still to run on the phone, together
+with the five experiments: WP6 (repeat run; anchoring once the room is
+surveyed), WP7 (live map) and WP8 (checkpoints, results, CSV).

@@ -175,3 +175,18 @@ Future<List<(int, MarkerObservation)>> readDetections(Directory session) async {
       if (line.isNotEmpty) MarkerObservation.fromCsvRow(line),
   ];
 }
+
+/// IDs of the markers accepted in `results/detections.csv` (sorted; empty
+/// when the session has not been processed). Synchronous, for building a
+/// screen.
+List<int> acceptedMarkerIdsSync(Directory session) {
+  final file = File('${session.path}/${SessionFiles.results}/$detectionsFile');
+  if (!file.existsSync()) return const [];
+  final ids = <int>{};
+  for (final line in file.readAsLinesSync().skip(1)) {
+    if (line.isEmpty) continue;
+    final m = MarkerObservation.fromCsvRow(line).$2;
+    if (m.accepted) ids.add(m.id);
+  }
+  return ids.toList()..sort();
+}

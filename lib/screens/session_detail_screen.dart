@@ -15,11 +15,13 @@ import '../dataset/session_store.dart';
 import '../estimation/keyframe_selector.dart';
 import '../estimation/session_baselines.dart';
 import '../estimation/session_optimizer.dart';
+import '../evaluation/session_metrics.dart' show metricsFile;
 import '../mapping/marker_map.dart';
 import '../vision/aruco_detector.dart';
 import '../vision/session_detection.dart';
 import 'map_screen.dart';
 import 'process_screen.dart';
+import 'results_screen.dart';
 
 /// One saved session: metadata, measured rates and counts, the first image,
 /// and rename / export / delete.
@@ -156,6 +158,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         MaterialPageRoute(builder: (_) => MapScreen(session: _dir, title: data.meta.settings.label)),
       );
 
+  void _openResults(SessionData data) => Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => ResultsScreen(session: _dir, title: data.meta.settings.label)),
+      );
+
   /// Saves the optimized map when there is one, else the first-sight map,
   /// as `maps/<room>.json`.
   Future<void> _saveMap(BaselineRun run) async {
@@ -286,6 +293,12 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                       onPressed: _busy ? null : () => _openMap(data),
                       icon: const Icon(Icons.map),
                       label: const Text('Map'),
+                    ),
+                  if (_optimized != null || File('${_dir.path}/${SessionFiles.results}/$metricsFile').existsSync())
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _openResults(data),
+                      icon: const Icon(Icons.analytics_outlined),
+                      label: const Text('Results'),
                     ),
                   if (_baselines case final b?)
                     OutlinedButton.icon(

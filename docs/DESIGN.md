@@ -732,7 +732,75 @@ markers, loop closures, last re-optimization: time, iterations, final cost),
 the camera–IMU time offset from the latest IMU alignment of any session,
 and the latest Optimize of any session (time, iterations, final cost, mode).
 
-## 11. Implemented, configured, reused
+## 11. Evaluation and export (WP8)
+
+### 11.1 Checkpoint visits (`checkpoints.csv`)
+
+While recording, the **Checkpoint** button (under the recording bar) asks
+which floor checkpoint the camera is over (names from the ground-truth
+files, or typed) and appends `t_us,name` to the session's
+`checkpoints.csv`, with `t_us` the latest camera frame on the sensor clock.
+The person holds the phone pointing straight down with the tape cross in
+the middle of the view, so the camera's horizontal position is the
+checkpoint; errors are measured in x, y only (the camera is above the
+floor).
+
+### 11.2 Pose at any time (`poseAt`, `lib/evaluation/metrics.dart`)
+
+Trajectories are known at keyframes. The pose at time t is the latest
+keyframe k at or before t (the first one before the first keyframe), moved
+by ARKit's relative motion from k to the frame nearest t:
+`wTc(t) = X_k · (vTc_k)⁻¹ · vTc(t)`. The same is used for all three
+trajectories, so they are compared at the same instants.
+
+### 11.3 Into the ground-truth frame
+
+Anchoring runs are already in the room frame. Mapping and relocalization
+runs are put into it by the yaw-and-translation fit of the run's markers to
+the surveyed ones (both frames are gravity aligned):
+`yaw = atan2(Σ e'ₓt'ᵧ − e'ᵧt'ₓ, Σ e'ₓt'ₓ + e'ᵧt'ᵧ)`, `t = c_t − R(yaw)·c_e`
+(primes: minus centroids). With at least two common markers. Because the
+fit uses those markers, the marker errors of such a run show the map's
+shape error, not where it was placed. The ARKit and IMU baselines go
+through the run's `w_T_mapping_w` first, then the same fit.
+
+### 11.4 Metrics (`lib/evaluation/session_metrics.dart`)
+
+Per trajectory (optimized, ARKit only, IMU only):
+- path length; start–end gap (3-D and horizontal) and drift per metre =
+  gap / optimized path length (meaningful when the walk ends where it
+  started, the closed-loop experiment);
+- checkpoint error: horizontal distance at every marked visit (RMS, mean,
+  median, max);
+- heading error: |heading of the optical axis − reference| at keyframes
+  that see a surveyed marker, the reference being the survey pose · PnP
+  (`wTm · cTm⁻¹`); skipped when the camera points nearly straight up or down.
+
+Per run: marker position and orientation error against the survey;
+loop-closure count and residuals; time to first fix (from the first frame
+and from ARKit tracking) and the shift at the fix; detection rate (frames
+with an accepted marker / frames with an image) and detection time per
+frame (`detections.json`); optimization time, iterations, final cost,
+gated observations.
+
+Files: `results/metrics.json` (the latest run, in full) and
+`results/metrics.csv` (`run,session,label,metric,trajectory,value,unit,n`,
+one block appended per run, so runs with other settings can be compared).
+The run label (`OptimizationRun.label`) says the settings, e.g.
+`mapping · markers 0+2+4 · gyro off` (no commas: it is a CSV field).
+
+### 11.5 Marker subset, results screen, export
+
+Processing screen: chips of the accepted marker IDs (tap to leave one out;
+at least one stays) → `markerIds`, which filters the detections before
+keyframes, baselines and the graph (sparse vs dense on one recording), and
+"Evaluate against ground truth" (None, or a survey; follows the anchoring
+survey). The session screen's **Results** shows the latest run per
+trajectory and a table of all runs of the session; its share button sends
+`metrics.csv` and `metrics.json`. The sessions list's table icon shares
+every session's rows in one `all_metrics.csv`.
+
+## 12. Implemented, configured, reused
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -758,6 +826,7 @@ and the latest Optimize of any session (time, iterations, final cost, mode).
 | Levenberg–Marquardt, Huber, block-tridiagonal + Schur solve | implemented (Dart) | `lib/estimation/lm_solver.dart`; no solver library (none in Dart) |
 | Pose graph, modes, gating, incremental mapper, loop closures | implemented (Dart) | `lib/estimation/pose_graph.dart`, thresholds in `SlamConfig` |
 | Gyro check | implemented (Dart) | `lib/estimation/gyro_check.dart` |
+| Evaluation metrics, checkpoint visits, results screen, CSV export | implemented (Dart) | `lib/evaluation/metrics.dart`, `lib/evaluation/session_metrics.dart`, `lib/screens/results_screen.dart` |
 | Optimize step, result files | implemented (Dart) | `lib/estimation/session_optimizer.dart`, `Isolate.run` |
 | Ground-truth file, store | implemented (Dart) | `lib/evaluation/ground_truth.dart`, format in `EXPERIMENTS.md` |
 | Relocalization fix, live relocalization, time to first fix | implemented (Dart) | `lib/estimation/relocalizer.dart`, `lib/services/live_relocalization.dart` |

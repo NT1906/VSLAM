@@ -80,6 +80,31 @@ A marker that is not upright on a wall (on a table, rotated) can be given as
 a full pose instead: `{"id": 5, "pose": {"t": [x, y, z], "q": [x, y, z, w]}}`
 (the map-file convention, `docs/DESIGN.md` section 9.1).
 
+## Marking checkpoints while recording (WP8)
+
+The checkpoint error needs the moments the camera was over each floor
+cross.
+
+1. Copy the room's `ground_truth/<room>.json` to the phone first, so the
+   checkpoint names are offered as buttons.
+2. While recording, walk to a tape cross, hold the phone flat with the
+   camera **pointing straight down** and the cross in the middle of the
+   view, keep still about a second, then tap **Checkpoint** (under the
+   recording bar) and the cross's name. "Checkpoint A marked" confirms;
+   the button counts the marks.
+3. Visit each cross at least once; visiting the start cross again at the
+   end also gives the closed-loop drift.
+4. Afterwards: Optimize → "Evaluate against ground truth": the room →
+   Process → **Results**.
+
+## Sparse vs dense markers (WP8)
+
+On the same recording: Optimize with all markers, then again with some
+chips turned off (e.g. every other marker), and once with marker
+observations off (odometry only). Each run is added to the session's
+`metrics.csv`; Results shows them side by side, and the sessions list's
+table icon exports every session's runs as one CSV.
+
 ## Repeat run (relocalization)
 
 1. A map of the room exists: a session processed with Build map (or

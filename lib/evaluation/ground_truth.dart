@@ -133,6 +133,9 @@ class GroundTruth {
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toJson());
 
+  static GroundTruth loadSync(File file) =>
+      GroundTruth.fromJson(jsonDecode(file.readAsStringSync()) as Map<String, dynamic>);
+
   static Future<GroundTruth> load(File file) async =>
       GroundTruth.fromJson(jsonDecode(await file.readAsString()) as Map<String, dynamic>);
 }
@@ -154,6 +157,23 @@ class GroundTruthStore {
   }
 
   Future<GroundTruth> load(String room) => GroundTruth.load(fileFor(room));
+
+  /// Checkpoint names over all ground-truth files, sorted, without waiting
+  /// (for the Checkpoint button while recording); unreadable files are
+  /// skipped.
+  List<String> checkpointNamesSync() {
+    final names = <String>{};
+    for (final room in listSync()) {
+      try {
+        names.addAll(GroundTruth.loadSync(fileFor(room)).checkpoints.map((c) => c.name));
+      } on FormatException {
+        continue;
+      } on FileSystemException {
+        continue;
+      }
+    }
+    return names.toList()..sort();
+  }
 
   /// Room names with a ground-truth file, sorted, without waiting.
   List<String> listSync() {

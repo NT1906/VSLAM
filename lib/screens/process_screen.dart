@@ -7,13 +7,17 @@ import '../dataset/session_store.dart';
 import '../estimation/pose_graph.dart';
 import '../estimation/session_optimizer.dart';
 import '../evaluation/ground_truth.dart';
+import '../evaluation/session_metrics.dart';
 import '../mapping/marker_map.dart';
 import '../vision/aruco_detector.dart';
+import '../vision/session_detection.dart';
 
 /// The processing screen (spec WP7): mode (mapping, anchoring against a
 /// ground-truth file, relocalization against a saved map), marker
-/// observations on/off, the gyroscope check on/off, then progress. Pops
-/// with the [OptimizationRun] when done.
+/// observations on/off (or a subset of markers), the gyroscope check on/off
+/// and the ground truth to evaluate against (WP8), then progress. Pops with
+/// the [OptimizationRun] when done; the metrics are written to
+/// `results/metrics.json` and appended to `results/metrics.csv`.
 class ProcessScreen extends StatefulWidget {
   const ProcessScreen({super.key, required this.store, required this.data, this.detector = const ArucoMarkerDetector()});
 
@@ -32,6 +36,9 @@ class _ProcessScreenState extends State<ProcessScreen> {
   String? _gtRoom;
   String? _mapRoom;
   bool _markers = true;
+  late final List<int> _detectedIds = acceptedMarkerIdsSync(widget.data.directory);
+  final Set<int> _excluded = {};
+  String? _evalGt;
   bool _gyro = true;
   bool _running = false;
   String? _stage;
@@ -43,6 +50,7 @@ class _ProcessScreenState extends State<ProcessScreen> {
   void initState() {
     super.initState();
     _gtRoom = _groundTruths.isEmpty ? null : _groundTruths.first;
+    _evalGt = _gtRoom;
     final used = widget.data.meta.settings.mapRoom;
     _mapRoom = _maps.contains(used) ? used : (_maps.isEmpty ? null : _maps.first);
     // A repeat run recorded against a map is processed against it by
@@ -88,6 +96,7 @@ class _ProcessScreenState extends State<ProcessScreen> {
         knownSource: source,
         knownFrame: frame,
         useMarkers: _markers,
+        markerIds: _excluded.isEmpty ? null : {for (final id in _detectedIds) if (!_excluded.contains(id)) id},
         gyroCheck: _gyro,
         detector: widget.detector,
         onProgress: (f) {
@@ -102,6 +111,9 @@ class _ProcessScreenState extends State<ProcessScreen> {
           }
         },
       );
+      if (mounted) setState(() => _stage = 'Evaluating');
+      final gt = _evalGt == null ? null : await GroundTruthStore(root).load(_evalGt!);
+      await evaluateAndWrite(widget.data, run, gt: gt);
       if (mounted) Navigator.pop(context, run);
     } catch (e) {
       if (mounted) {
@@ -164,7 +176,10 @@ class _ProcessScreenState extends State<ProcessScreen> {
                 ),
               if (_mode == SlamMode.anchoring) ...[
                 const SizedBox(height: 12),
-                _roomPicker('Ground truth', _groundTruths, _gtRoom, (r) => setState(() => _gtRoom = r)),
+                _roomPicker('Ground truth', _groundTruths, _gtRoom, (r) => setState(() {
+                      _gtRoom = r;
+                      _evalGt = r; // evaluate against the same survey
+                    })),
               ],
               if (_mode == SlamMode.relocalization) ...[
                 const SizedBox(height: 12),
@@ -182,12 +197,45 @@ class _ProcessScreenState extends State<ProcessScreen> {
                 value: _markers,
                 onChanged: (v) => setState(() => _markers = v),
               ),
+              if (_markers && _detectedIds.length > 1) ...[
+                Text('Markers used (tap to leave one out)', style: small),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final id in _detectedIds)
+                      FilterChip(
+                        label: Text('$id'),
+                        selected: !_excluded.contains(id),
+                        onSelected: (on) => setState(() {
+                          if (on) {
+                            _excluded.remove(id);
+                          } else if (_excluded.length < _detectedIds.length - 1) {
+                            _excluded.add(id); // keep at least one
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Gyroscope check'),
                 subtitle: const Text('Inflate the odometry noise where the gyroscope disagrees with ARKit'),
                 value: _gyro,
                 onChanged: (v) => setState(() => _gyro = v),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String?>(
+                key: ValueKey('eval-$_evalGt'),
+                initialValue: _evalGt,
+                decoration: const InputDecoration(labelText: 'Evaluate against ground truth', border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('None (drift and timing only)')),
+                  for (final r in _groundTruths) DropdownMenuItem(value: r, child: Text(r)),
+                ],
+                onChanged: (r) => setState(() => _evalGt = r),
               ),
               const SizedBox(height: 16),
               if (_running) ...[
