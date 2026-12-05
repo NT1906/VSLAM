@@ -226,6 +226,16 @@ class MapStore {
 
   Future<MarkerMap> load(String room) => MarkerMap.load(fileFor(room));
 
+  /// Room names with a saved map, sorted, without waiting (a short
+  /// directory listing; used when opening the settings sheet).
+  List<String> listSync() {
+    if (!mapsDir.existsSync()) return const [];
+    return [
+      for (final e in mapsDir.listSync())
+        if (e is File && e.path.endsWith('.json')) e.uri.pathSegments.last.replaceAll(RegExp(r'\.json$'), ''),
+    ]..sort();
+  }
+
   /// Room names with a saved map, sorted.
   Future<List<String>> list() async {
     if (!await mapsDir.exists()) return const [];

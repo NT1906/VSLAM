@@ -360,3 +360,40 @@ flags). The only thing left for the phone is how long one solve takes there
    "0 of 106 edges flagged".
 
 Report: a screenshot of the card (or just the Solve row).
+
+## WP6: anchoring and relocalization
+
+Ground-truth files, the relocalization fix, live relocalization, time to
+first fix and anchoring are tested on the Mac on the simulated room
+(`test/relocalization_test.dart`, `test/relocalization_ui_test.dart`). What
+only the phone can show: relocalization on a real second run.
+
+### 6.1 Repeat run against the saved map (about 5 minutes)
+
+Needs: the markers 0–4 still where they were for WP4, and the map `lab` on
+the phone (saved in WP4).
+
+1. The WP6 build is installed from the Mac.
+2. Settings row: label `wp6-repeat`, experiment "Repeat run
+   (relocalization)", **Relocalize against map: lab**, Save settings.
+   Expected: a line under the settings row "Map lab: looking for a mapped
+   marker (IDs 0, 1, 2, 3, 4)".
+3. Stand somewhere else than in WP4, facing another way. Press Start, hold
+   still about 5 s, then turn slowly to the markers and look at each for
+   about 2 s from 1–1.5 m. Press Stop.
+   Expected: once a marker is in view the line says "located after … s from
+   ID …"; the "check" value stays a few cm when other markers come into
+   view.
+4. Report: a screenshot of the line after the fix (or just the numbers).
+   The session is then copied to the Mac and Optimize → Relocalization: lab
+   is run there.
+
+### 6.2 Anchoring (needs a tape measure)
+
+1. Survey the room as in `EXPERIMENTS.md` (room survey): origin corner,
+   each marker's centre (x, y, height) and facing, 3–5 floor checkpoints.
+2. Send the numbers; the ground-truth file is written on the Mac and copied
+   to the phone.
+3. Session screen of `wp6-repeat` → Optimize → Anchoring: <room>.
+   Expected: card with Known markers `ground_truth/<room>.json`, a first
+   fix, Gated none or a few.

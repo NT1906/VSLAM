@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../services/live_relocalization.dart';
 import '../services/session_controller.dart';
 import '../slam/ar_pose.dart';
 import '../slam/slam_service.dart';
@@ -17,6 +18,16 @@ class ArCameraView extends StatelessWidget {
   const ArCameraView({super.key});
 
   static const viewType = 'vslam/ar_view';
+
+  /// The app's live relocalization, when one is provided (not in some
+  /// widget tests).
+  static LiveRelocalization? _liveRelocalization(BuildContext context) {
+    try {
+      return context.read<LiveRelocalization>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +66,10 @@ class ArCameraView extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 const _NativeArView(),
-                MarkerOverlay(sideM: context.select<SessionController, double>((c) => c.settings.markerSideM)),
+                MarkerOverlay(
+                  sideM: context.select<SessionController, double>((c) => c.settings.markerSideM),
+                  onDetections: _liveRelocalization(context)?.onDetections,
+                ),
                 Positioned(
                   left: 8,
                   top: 8,

@@ -539,6 +539,69 @@ Not done in WP5:
   recording, far below the 5 s limit in `HANDOFF.md`; see
   `DEVICE_CHECKS.md` WP5 for the one-button check.
 
+### WP6 anchoring and relocalization: done in code, device check pending
+
+Done (method: `DESIGN.md` section 9):
+- `lib/evaluation/ground_truth.dart`: `ground_truth/<room>.json` (format
+  `vslam-ground-truth` v1): room frame description, markers as wall centre +
+  facing or as full poses, floor checkpoints; `GroundTruthStore`. Survey
+  procedure and an example file in `EXPERIMENTS.md`.
+- `lib/estimation/relocalizer.dart`: `fixFromDetections` (closest accepted
+  known marker; yaw-only, rotating about the camera) and `Relocalizer` (fix,
+  then ARKit tracking, time to first fix, check against later detections).
+  The batch first fix of WP5 now uses the same function.
+- `lib/services/live_relocalization.dart`: live relocalization on the camera
+  screen against the map chosen in the recording settings (new setting
+  "Relocalize against map", saved with the session as `map_room`); restarts
+  at every Start; status line under the settings row.
+- Optimize asks for the mode when ground-truth files or saved maps exist:
+  Mapping, Anchoring: <room>, Relocalization: <room> (the map used while
+  recording is listed first). Anchoring and relocalization results include
+  the time to first fix (from Start and from ARKit tracking, by replaying
+  every saved frame through the live `Relocalizer`), the source of the known
+  markers, and the "vs ARKit" shift measured in W through the first fix.
+  The optimized map's `frame` says which file W came from.
+- Tests: `test/relocalization_test.dart` (ground-truth file, fix rule, live
+  relocalizer on the simulated second run, time to first fix, anchoring from
+  a ground-truth file through the whole Optimize step),
+  `test/relocalization_ui_test.dart` (Optimize → Anchoring; choosing a map
+  in the settings and the live status line).
+
+Simulation results (thresholds set before the run):
+- Ground truth: every simulated wall marker is reproduced from centre and
+  facing to 1e-12 m / 1e-9°.
+- Live relocalizer on the second run (another start, ARKit frame turned
+  −71°): fix 0.50 s after the first frame, from ID 3 at 1.94 m; camera
+  4.72 cm and 0.76° from the truth at the fix (threshold 5 cm, 2°); nothing
+  shown before the fix.
+- Time to first fix in Optimize equals the first frame with an accepted
+  mapped marker (0.50 s after Start, 0.00 s after tracking in this run).
+- Anchoring from a ground-truth file written as centre + facing: RMSE
+  0.57 cm (spec: < 3 cm). Batch relocalization unchanged: 0.52 cm.
+
+Problem found: **first fix rotated about the wrong point.** The first live
+fix was 8.85 cm off (threshold 5 cm). Dropping roll and pitch of
+`wTc · vTc⁻¹` rotates about V's origin, 2.2 m from the camera in that run,
+so a 1–2° PnP tilt moved the camera by several cm. Fixed by keeping the
+camera at the position the marker gives (`t_wv = t_wc − R_wv · t_vc`):
+4.72 cm, the remaining error being the single PnP pose at 1.9 m. The
+threshold was not changed. The batch first fix had the same flaw; it only
+seeds the optimizer, so the batch results changed only slightly (anchoring
+0.49–0.66 → 0.38–0.57 cm on the three seeds; relocalization 0.52 cm).
+
+Checks (2026-12-05):
+- `flutter analyze`: no issues.
+- `flutter test`: 121 pass (112 after WP5 + 9 new).
+- `flutter build ios --debug --no-codesign` and `--release --no-codesign`:
+  pass.
+
+Device check (`DEVICE_CHECKS.md` WP6): not run yet.
+- 6.1 Repeat run against the saved map `lab`: needs only the phone and the
+  markers still where they were for WP4.
+- 6.2 Anchoring: needs a tape-measured survey of the room (no tape measure
+  was available for WP4). The phone's Measure app is ARKit itself, so it
+  cannot serve as ground truth for an ARKit-based system.
+
 ## Decisions
 
 - IMU on iOS read directly from CoreMotion in `ArPlugin.swift`
@@ -606,6 +669,17 @@ Not done in WP5:
 - WP5: Optimize replaces `results/map.json` and keeps the first-sight map
   as `map_first_sight.json`, so WP7 and Save map read one file.
 
+- WP6: wall markers are surveyed as centre + facing (four tape
+  measurements), since a full pose cannot be measured with a tape; a marker
+  not upright on a wall can still be given as a full pose.
+- WP6: live relocalization does not move its fix after later detections;
+  it shows the disagreement as "check". Refining belongs to the pose graph
+  (batch now, live with WP7's incremental mode).
+- WP6: time to first fix is reported both from Start and from the first
+  ARKit-tracked frame, since relocalization cannot happen before ARKit
+  tracks; the recorded value is the batch one (every frame), the live one
+  is shown on screen.
+
 ## Open questions
 
 - Answered: iPhone 15 (`iPhone15,4`), ARKit image 1920×1440 → 960×720.
@@ -615,6 +689,5 @@ Not done in WP5:
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-WP6 (anchoring and relocalization experiments). WP5 is done in code and
-on the WP4 recording; its optional phone timing check is in
-`DEVICE_CHECKS.md`.
+WP6 device check (repeat run; anchoring once the room is surveyed), then
+WP7 (map view and interface).

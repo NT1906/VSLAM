@@ -12,7 +12,8 @@ owns the ARKit session and CoreMotion; everything after acquisition is Dart.
 
 Processing a saved session so far: Detect markers (section 6) → Build
 map (section 7: keyframes, two baselines, first marker map) → Optimize
-(section 8: gyro check, pose graph, optimized map).
+(section 8: gyro check, pose graph, optimized map), in mapping, anchoring
+(section 9.4) or relocalization (section 9.3) mode.
 
 ```
 ARKit session ──► ArPlugin.swift ──► vslam/ar_pose   (ARKit pose, ~30 Hz)
@@ -533,9 +534,9 @@ frame, section 7); anchoring and relocalization fix W through the markers.
 | anchoring | nothing | free `L_i` + priors from the survey | first fix |
 | relocalization | all `L_i` (saved map) | pose only | first fix |
 
-**First fix** (anchoring, relocalization): the first keyframe that sees a
-known marker gives `wTc = wTm · cTm⁻¹`; projected to the nearest pose with
-only yaw (W is gravity-aligned), then the odometry chain is carried from it.
+**First fix** (anchoring, relocalization): the first keyframe with an
+accepted detection of a known marker gives `wTv` by the rule of section 9.2;
+the odometry chain is carried into W from it (`wTc_k = wTv · vTc_k`).
 
 **Incremental mapper** (`IncrementalMapper`, mapping mode). Starting the batch
 solve from ARKit's chained odometry fails on a drifting walk: after a lap
@@ -573,7 +574,82 @@ and the pose graph (mapping mode) in an isolate, and writes:
 
 Save map then saves the optimized map.
 
-## 9. Implemented, configured, reused
+## 9. Anchoring and relocalization (WP6)
+
+Files: `lib/evaluation/ground_truth.dart`, `lib/estimation/relocalizer.dart`,
+`lib/services/live_relocalization.dart`; the modes themselves are in the
+pose graph (section 8.5).
+
+### 9.1 Ground truth of a room
+
+`ground_truth/<room>.json` (in the app's Documents folder; format
+`vslam-ground-truth` v1, written by hand from a tape-measure survey, how in
+`docs/EXPERIMENTS.md`). W is the room frame: origin at a floor corner, x and
+y along two walls, z up. Each marker is either
+
+- on a wall: `center_m` [x, y, z] and `facing_deg`, the heading of its
+  outward normal from +x toward +y. The pose follows spec 4.3: z = normal
+  `(cos f, sin f, 0)`, y = up, x = y × z. A marker taped upright on a wall is
+  fully described by these four numbers; or
+- anything else: a full `pose` {t, q} as in map files.
+
+`checkpoints`: named floor points `position_m` [x, y] (z = 0) or [x, y, z],
+for WP8's checkpoint error. `GroundTruthStore` lists, loads and saves the
+files. Tested by reproducing every simulated wall marker exactly from centre
+and facing.
+
+### 9.2 Fix from one detection
+
+From an accepted detection of a known marker in a frame with ARKit pose
+`vTc`:
+
+```
+wTc  = wTm · (cTm)⁻¹
+R_wv = yaw part of R_wc · R_vcᵀ          (projectToYaw)
+t_wv = t_wc − R_wv · t_vc
+```
+
+Only yaw is kept because W and V are both gravity aligned and ARKit's
+gravity is better than one PnP tilt. The translation is set so the camera
+stays at the position the marker gives: dropping the tilt then rotates about
+the camera. (Projecting `wTc · vTc⁻¹` as a whole rotates about V's origin,
+which can be metres from the camera: in the simulation that put the first
+fix 8.9 cm off instead of 4.7 cm.) When a frame shows several known markers,
+the closest is used. The batch first fix (section 8.5) uses the same
+function.
+
+### 9.3 Relocalization
+
+**Live** (`Relocalizer`, `LiveRelocalization`): the recording settings name
+a saved map (`maps/<room>.json`, stored as `map_room` in the session's
+settings). The live marker overlay passes each detected frame on; before the
+fix nothing is shown; at the first accepted detection of a mapped marker the
+fix is made, then `wTc = wTv · vTc` follows ARKit. A line under the
+recording bar shows "looking for a mapped marker", then "located after
+t s from ID i", the position and heading in W, and a check: the distance
+between the tracked pose and the pose from the latest detection of a mapped
+marker (it does not move the fix). Time to first fix counts from Start (from
+choosing the map when not recording).
+
+**Batch** (session screen → Optimize → Relocalization: <room>): markers held
+fixed at the map's poses, keyframe poses optimized (section 8). Time to first
+fix is computed by replaying every saved frame with its detections through
+the same `Relocalizer` (`firstFixTiming`), from the first frame (Start) and
+from the first frame ARKit tracked; written to `optimization.json`
+(`first_fix`) and shown on the card. The live value can be a frame or two
+later, because the overlay skips frames while it is busy.
+
+### 9.4 Anchoring
+
+Session screen → Optimize → Anchoring: <room>: marker poses start at the
+ground-truth file's values with priors of 5 mm and 0.5° (section 8.2), so W
+is the tape-measured room frame and the results can be compared with the
+checkpoints directly. The saved `map.json` says which file W came from.
+
+In both modes the "vs ARKit" row compares with ARKit's trajectory carried
+into W by the first fix (`wTv · vTc_k`).
+
+## 10. Implemented, configured, reused
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -600,4 +676,6 @@ Save map then saves the optimized map.
 | Pose graph, modes, gating, incremental mapper, loop closures | implemented (Dart) | `lib/estimation/pose_graph.dart`, thresholds in `SlamConfig` |
 | Gyro check | implemented (Dart) | `lib/estimation/gyro_check.dart` |
 | Optimize step, result files | implemented (Dart) | `lib/estimation/session_optimizer.dart`, `Isolate.run` |
+| Ground-truth file, store | implemented (Dart) | `lib/evaluation/ground_truth.dart`, format in `EXPERIMENTS.md` |
+| Relocalization fix, live relocalization, time to first fix | implemented (Dart) | `lib/estimation/relocalizer.dart`, `lib/services/live_relocalization.dart` |
 | Room simulator for tests | implemented (Dart, tests) | `test/support/simulator.dart`, uses OpenCV's IPPE through the app |

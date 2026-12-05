@@ -20,7 +20,8 @@ the remaining work in `docs/HANDOFF.md`.
 | ArUco detection | **Done in code (WP3).** `DICT_4X4_50` with sub-pixel corners, IPPE pose, the spec's rejection rules; live outlines, IDs and distances on the camera view; session screen → Detect markers writes `results/detections.csv`. Marker sheet `docs/markers_4x4_50_ids0-9.pdf`. Device check passed: 1.006 m at 1 m, 2.058 m at 2 m. |
 | Keyframes, baselines, first map | **Done (WP4).** Device check passed 2026-12-05: 5 markers placed on two walls 91° apart, 0 tracking gaps. Session screen → Build map: keyframes (0.25 m / 15° / marker ≥ 0.3 s), baseline 1 (ARKit odometry chained), baseline 2 (IMU dead reckoning, biases from a still window), each marker placed at first sight; writes `results/traj_arkit.csv`, `traj_imu.csv`, `map.json`; Save map → `maps/<room>.json`. Tested on simulated recordings. |
 | Pose-graph optimizer | **Done in code (WP5).** Odometry and marker-corner factors with analytic Jacobians, own Levenberg–Marquardt (Huber, gating pass, block-tridiagonal + Schur solve), gyroscope check, loop closures, mapping / anchoring / relocalization modes. Session screen → Optimize writes `results/traj_optimized.csv`, the optimized `map.json`, `optimization.json`. Simulation: mapping RMSE 20–22 cm → 3–5 cm, anchoring < 0.7 cm. WP4 recording: 6 iterations, 59 ms. |
-| Relocalization experiments, map view, evaluation | Not started (WP6–WP8). |
+| Anchoring, relocalization | **Done in code (WP6).** Room ground truth `ground_truth/<room>.json` (tape-measured frame, surveyed markers as centre + facing, floor checkpoints). Recording settings → Relocalize against map: the camera screen shows the time to first fix and the pose in the map. Optimize → Anchoring (ground truth) or Relocalization (saved map), with time to first fix in `optimization.json`. Simulation: anchoring 0.6 cm, relocalization 0.5 cm, live fix from one marker within 4.7 cm. |
+| Map view, evaluation | Not started (WP7–WP8). |
 
 ## What the app does now
 
@@ -77,10 +78,13 @@ lib/
   slam/       AR pose / frame messages and the native AR session service
   vision/     camera model, ArUco detection + pose, detections file, marker sheet
   calibration/ chessboard calibration, camera–IMU alignment
-  estimation/ configuration, keyframes, baselines (ARKit, IMU dead reckoning)
+  estimation/ configuration, keyframes, baselines (ARKit, IMU dead reckoning),
+              factors, LM solver, pose graph, gyro check, relocalizer
   mapping/    marker map, map files
+  evaluation/ room ground truth
   models/     trajectory and track point types
-  services/   IMU streaming, recording session (start / stop, saving)
+  services/   IMU streaming, recording session (start / stop, saving),
+              live relocalization
   screens/    home, sessions list, session detail
   widgets/    AR camera view, marker overlay, status tiles, diagnostics, settings
 tools/        make_board.dart (chessboard SVG), make_markers.dart (marker PDF)
@@ -106,12 +110,13 @@ keyframe selection on scripted paths, IMU propagation against closed forms,
 map files, the WP4 pipeline end to end on a simulated room walk
 (`test/support/simulator.dart`), the WP5 factor Jacobians against
 numerical derivatives, the pose graph against the spec section 6 thresholds
-on the simulator, replays of the real WP4 recording (skipped when it is
-absent), and
+on the simulator, ground-truth files, relocalization (live rule, time to
+first fix, anchoring from a ground-truth file), replays of the real WP4
+recording (skipped when it is absent), and
 widget tests of recording and managing sessions. OpenCV runs under
 `flutter test` on macOS. The native ARKit and CoreMotion code can only be tested on a
 device: see `docs/DEVICE_CHECKS.md`.
 
 ## Next steps
 
-See `docs/SPEC.md` section 5 (work packages WP6–WP8) and `docs/PROGRESS.md`.
+See `docs/SPEC.md` section 5 (work packages WP7–WP8) and `docs/PROGRESS.md`.

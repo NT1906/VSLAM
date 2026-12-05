@@ -7,6 +7,7 @@ import 'config.dart';
 import 'factors.dart';
 import 'keyframe_selector.dart';
 import 'lm_solver.dart';
+import 'relocalizer.dart';
 
 /// How the map frame W and the marker poses are fixed (spec 4.4, gauge).
 enum SlamMode {
@@ -88,6 +89,7 @@ class GraphResult {
     required this.loopClosures,
     required this.markerFactors,
     required this.firstFixKeyframe,
+    this.firstFixWTv,
   });
 
   final SlamMode mode;
@@ -113,6 +115,10 @@ class GraphResult {
   /// Anchoring / relocalization: keyframe of the first marker fix (W is
   /// tied to the room from there).
   final int? firstFixKeyframe;
+
+  /// The first fix `wTv` (ARKit's frame V in W), which carries the ARKit
+  /// trajectory into W for comparison.
+  final Pose3? firstFixWTv;
 
   int get iterations => first.iterations + (second?.iterations ?? 0);
   double get finalCost => (second ?? first).finalCost;
@@ -164,17 +170,12 @@ Iterable<(int, MarkerObservation)> usableDetections(GraphInput input, SlamConfig
 }
 
 /// Initial `wTv` from the first keyframe with an accepted detection of a
-/// marker in [known]: `wTc = wTm · (cTm)⁻¹` (spec WP6), projected onto yaw
-/// and translation because W and V are both gravity aligned. Null when no
-/// known marker is ever accepted.
+/// marker in [known] ([fixFromDetections], the rule live relocalization
+/// uses). Null when no known marker is ever accepted.
 (Pose3, int)? firstFix(GraphInput input, Map<int, Pose3> known) {
   for (final kf in input.keyframes) {
-    for (final m in input.detections[kf.index] ?? const <MarkerObservation>[]) {
-      if (m.accepted && known.containsKey(m.id)) {
-        final wTc = known[m.id]! * m.cTm!.inverse();
-        return (projectToYaw(wTc * kf.vTc.inverse()), kf.index);
-      }
-    }
+    final f = fixFromDetections(kf.vTc, input.detections[kf.index] ?? const <MarkerObservation>[], known);
+    if (f != null) return (f.wTv, kf.index);
   }
   return null;
 }
@@ -345,6 +346,7 @@ GraphResult optimizePoseGraph({
 }) {
   var poses = [for (final p in initialPoses) p.clone()];
   int? fixKeyframe;
+  Pose3? fixWTv;
   IncrementalMapper? incremental;
   if (mode == SlamMode.mapping) {
     incremental = IncrementalMapper(x0: poses.first, markerSideM: input.markerSideM, config: config);
@@ -367,6 +369,7 @@ GraphResult optimizePoseGraph({
     }
     final (wTv, k) = fix;
     fixKeyframe = k;
+    fixWTv = wTv;
     poses = [for (final kf in input.keyframes) wTv * kf.vTc];
   }
 
@@ -453,5 +456,6 @@ GraphResult optimizePoseGraph({
     loopClosures: loops,
     markerFactors: markerFactors.length,
     firstFixKeyframe: fixKeyframe,
+    firstFixWTv: fixWTv,
   );
 }

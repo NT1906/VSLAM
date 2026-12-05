@@ -18,6 +18,7 @@ import 'config.dart';
 import 'gyro_check.dart';
 import 'imu_propagator.dart';
 import 'pose_graph.dart';
+import 'relocalizer.dart';
 import 'session_baselines.dart';
 
 /// `results/traj_optimized.csv`: the pose-graph trajectory at every keyframe.
@@ -33,6 +34,73 @@ const mapFirstSightFile = 'map_first_sight.json';
 /// Header of `traj_optimized.csv`.
 const trajOptimizedHeader = 'kf,t_us,tx,ty,tz,qx,qy,qz,qw,shift_from_arkit_m';
 
+/// Time to first fix of a session against known marker poses (spec WP6):
+/// the session's frames replayed through the live [Relocalizer], so the
+/// rule is the one used on the camera screen, but on every saved frame.
+class FirstFixTiming {
+  const FirstFixTiming({
+    required this.fixTUs,
+    required this.markerId,
+    required this.distanceM,
+    required this.fromFirstFrameS,
+    required this.fromFirstTrackedS,
+    required this.framesChecked,
+  });
+
+  final int fixTUs;
+  final int markerId;
+  final double distanceM;
+
+  /// Seconds from the first frame of the recording (Start).
+  final double fromFirstFrameS;
+
+  /// Seconds from the first frame ARKit tracked (relocalization cannot
+  /// start before that).
+  final double fromFirstTrackedS;
+
+  /// Frames replayed up to and including the fix.
+  final int framesChecked;
+
+  Map<String, dynamic> toJson() => {
+        'fix_t_us': fixTUs,
+        'marker_id': markerId,
+        'distance_m': distanceM,
+        'from_first_frame_s': fromFirstFrameS,
+        'from_first_tracked_s': fromFirstTrackedS,
+        'frames_checked': framesChecked,
+      };
+}
+
+/// Replays [data]'s frames with their [detections] through a [Relocalizer]
+/// on [known]; null when no known marker is ever accepted.
+FirstFixTiming? firstFixTiming(SessionData data, List<(int, MarkerObservation)> detections, Map<int, Pose3> known) {
+  if (data.frames.isEmpty) return null;
+  final byTime = <int, List<MarkerObservation>>{};
+  for (final (t, m) in detections) {
+    (byTime[t] ??= []).add(m);
+  }
+  final reloc = Relocalizer(known);
+  int? firstTracked;
+  for (final (i, f) in data.frames.indexed) {
+    final e = f.event;
+    final vTc = e.vioPose;
+    if (vTc != null) firstTracked ??= e.tUs;
+    reloc.update(e.tUs, vTc, byTime[e.tUs] ?? const []);
+    final fix = reloc.fix;
+    if (fix != null) {
+      return FirstFixTiming(
+        fixTUs: e.tUs,
+        markerId: fix.markerId,
+        distanceM: fix.distanceM,
+        fromFirstFrameS: reloc.timeToFixS!,
+        fromFirstTrackedS: (e.tUs - firstTracked!) / 1e6,
+        framesChecked: i + 1,
+      );
+    }
+  }
+  return null;
+}
+
 /// One optimization of a session (the session screen's Optimize step).
 class OptimizationRun {
   const OptimizationRun({
@@ -41,6 +109,9 @@ class OptimizationRun {
     required this.gyroChecks,
     required this.gyroBiasSource,
     required this.config,
+    this.knownSource,
+    this.knownFrame,
+    this.firstFix,
   });
 
   final BaselineRun baselines;
@@ -49,13 +120,26 @@ class OptimizationRun {
   final String gyroBiasSource;
   final SlamConfig config;
 
+  /// Anchoring / relocalization: where the known marker poses came from
+  /// (`ground_truth/<room>.json`, `maps/<room>.json`) and what their W is.
+  final String? knownSource;
+  final String? knownFrame;
+
+  /// Anchoring / relocalization: time to first fix.
+  final FirstFixTiming? firstFix;
+
   List<GyroCheck> get flagged => [for (final g in gyroChecks) if (g.flagged) g];
 
   /// Distance between the optimized and the ARKit-only position at each
-  /// keyframe (mapping mode: both in the same W).
-  List<double> get shiftFromArkit => [
-        for (final (k, p) in result.poses.indexed) (p.translation - baselines.arkit[k].translation).length,
-      ];
+  /// keyframe. Mapping mode: both in the same W. Other modes: ARKit's
+  /// trajectory carried into W by the first fix (`wTv · vTc_k`).
+  List<double> get shiftFromArkit {
+    final wTv = result.firstFixWTv;
+    return [
+      for (final (k, p) in result.poses.indexed)
+        (p.translation - (wTv == null ? baselines.arkit[k] : wTv * baselines.keyframes[k].vTc).translation).length,
+    ];
+  }
 
   MarkerMap map(DateTime created) => MarkerMap(
         markers: [
@@ -69,7 +153,7 @@ class OptimizationRun {
         ],
         markerSideM: baselines.map.markerSideM,
         method: 'pose_graph_${result.mode.code}',
-        frame: baselines.map.frame,
+        frame: knownFrame ?? baselines.map.frame,
         sourceSession: baselines.sessionName,
         created: created,
       );
@@ -82,7 +166,9 @@ class OptimizationRun {
       'keyframes': result.poses.length,
       'markers': result.markers.keys.toList()..sort(),
       'marker_factors': result.markerFactors,
+      'known_markers': ?knownSource,
       'first_fix_keyframe': ?result.firstFixKeyframe,
+      'first_fix': ?firstFix?.toJson(),
       'incremental': {
         'solves': result.incrementalSolves,
         'iterations': result.incrementalIterations,
@@ -165,6 +251,8 @@ Future<OptimizationRun> processSessionOptimization(
   CalibrationResult? calibration,
   SlamMode mode = SlamMode.mapping,
   Map<int, Pose3>? knownMarkers,
+  String? knownSource,
+  String? knownFrame,
   MarkerDetector detector = const ArucoMarkerDetector(),
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
@@ -181,6 +269,8 @@ Future<OptimizationRun> processSessionOptimization(
     calibration: calibration,
     mode: mode,
     knownMarkers: knownMarkers,
+    knownSource: knownSource,
+    knownFrame: knownFrame,
     config: config,
     rCI: rCI,
     gyroCheck: gyroCheck,
@@ -199,6 +289,8 @@ OptimizationRun Function() optimizeBaselineRun(
   CalibrationResult? calibration,
   SlamMode mode = SlamMode.mapping,
   Map<int, Pose3>? knownMarkers,
+  String? knownSource,
+  String? knownFrame,
   SlamConfig config = const SlamConfig(),
   Matrix3? rCI,
   bool gyroCheck = true,
@@ -229,6 +321,7 @@ OptimizationRun Function() optimizeBaselineRun(
     SlamMode.mapping => {for (final m in baselines.map.markers) m.id: m.wTm},
     _ => knownMarkers ?? (throw ArgumentError('${mode.code} mode needs known marker poses')),
   };
+  final timing = mode == SlamMode.mapping ? null : firstFixTiming(data, detections, initialMarkers);
   final source = gyro.isEmpty || !gyroCheck
       ? 'not run'
       : (biasFromRest ? 'rest window' : 'zero (no still window found)');
@@ -238,6 +331,9 @@ OptimizationRun Function() optimizeBaselineRun(
         gyroChecks: checks,
         gyroBiasSource: source,
         config: config,
+        knownSource: knownSource,
+        knownFrame: knownFrame,
+        firstFix: timing,
       );
 }
 

@@ -3,19 +3,23 @@ import 'package:flutter/material.dart';
 import '../dataset/session_meta.dart';
 
 /// Form for the settings stored with the next recording: label, experiment,
-/// marker dictionary and side length, notes.
+/// marker dictionary and side length, notes, and the saved map to
+/// relocalize against.
 class RecordingSettingsSheet extends StatefulWidget {
-  const RecordingSettingsSheet({super.key, required this.initial});
+  const RecordingSettingsSheet({super.key, required this.initial, this.maps = const []});
 
   final RecordingSettings initial;
 
+  /// Room names with a saved map (`maps/<room>.json`).
+  final List<String> maps;
+
   /// Shows the sheet; returns the new settings, or null when cancelled.
-  static Future<RecordingSettings?> show(BuildContext context, RecordingSettings initial) =>
+  static Future<RecordingSettings?> show(BuildContext context, RecordingSettings initial, {List<String> maps = const []}) =>
       showModalBottomSheet<RecordingSettings>(
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        builder: (_) => RecordingSettingsSheet(initial: initial),
+        builder: (_) => RecordingSettingsSheet(initial: initial, maps: maps),
       );
 
   @override
@@ -27,6 +31,8 @@ class _RecordingSettingsSheetState extends State<RecordingSettingsSheet> {
   late final _sideCm = TextEditingController(text: (widget.initial.markerSideM * 100).toStringAsFixed(1));
   late final _notes = TextEditingController(text: widget.initial.notes);
   late ExperimentType _experiment = widget.initial.experiment;
+  // A map that was deleted since is shown as none.
+  late String _mapRoom = widget.maps.contains(widget.initial.mapRoom) ? widget.initial.mapRoom : '';
   String? _sideError;
 
   @override
@@ -50,6 +56,7 @@ class _RecordingSettingsSheetState extends State<RecordingSettingsSheet> {
         experiment: _experiment,
         markerSideM: cm / 100,
         notes: _notes.text.trim(),
+        mapRoom: _mapRoom,
       ),
     );
   }
@@ -100,6 +107,21 @@ class _RecordingSettingsSheetState extends State<RecordingSettingsSheet> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _mapRoom,
+              decoration: const InputDecoration(
+                labelText: 'Relocalize against map',
+                helperText: 'A map saved with Save map; the pose in its frame shows once a marker is seen',
+                helperMaxLines: 2,
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('None')),
+                for (final m in widget.maps) DropdownMenuItem(value: m, child: Text(m)),
+              ],
+              onChanged: (m) => setState(() => _mapRoom = m ?? ''),
             ),
             const SizedBox(height: 12),
             TextField(

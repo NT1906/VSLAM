@@ -25,6 +25,7 @@ class RecordingSettings {
     this.markerDictionary = 'DICT_4X4_50',
     this.markerSideM = 0.15,
     this.notes = '',
+    this.mapRoom = '',
   });
 
   final String label;
@@ -35,18 +36,25 @@ class RecordingSettings {
   final double markerSideM;
   final String notes;
 
+  /// Saved map (`maps/<room>.json`) to relocalize against while recording
+  /// (spec WP6); empty for none. Stored with the session, so a repeat run
+  /// says which map it used.
+  final String mapRoom;
+
   RecordingSettings copyWith({
     String? label,
     ExperimentType? experiment,
     String? markerDictionary,
     double? markerSideM,
     String? notes,
+    String? mapRoom,
   }) => RecordingSettings(
     label: label ?? this.label,
     experiment: experiment ?? this.experiment,
     markerDictionary: markerDictionary ?? this.markerDictionary,
     markerSideM: markerSideM ?? this.markerSideM,
     notes: notes ?? this.notes,
+    mapRoom: mapRoom ?? this.mapRoom,
   );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +63,7 @@ class RecordingSettings {
     'marker_dictionary': markerDictionary,
     'marker_side_m': markerSideM,
     'notes': notes,
+    if (mapRoom.isNotEmpty) 'map_room': mapRoom,
   };
 
   factory RecordingSettings.fromJson(Map<String, dynamic> json) => RecordingSettings(
@@ -63,6 +72,7 @@ class RecordingSettings {
     markerDictionary: json['marker_dictionary'] as String? ?? 'DICT_4X4_50',
     markerSideM: (json['marker_side_m'] as num?)?.toDouble() ?? 0.15,
     notes: json['notes'] as String? ?? '',
+    mapRoom: json['map_room'] as String? ?? '',
   );
 }
 

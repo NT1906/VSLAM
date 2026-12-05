@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../dataset/session_store.dart';
+import '../mapping/marker_map.dart';
+import '../services/live_relocalization.dart';
 import '../services/session_controller.dart';
 import '../slam/slam_service.dart';
 import '../widgets/ar_camera_view.dart';
@@ -104,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(child: ArCameraView()),
               SizedBox(height: 6),
               _RecordingBar(),
+              _RelocalizationLine(),
               SizedBox(height: 6),
               SensorStatusPanel(),
             ],
@@ -235,7 +238,9 @@ class _RecordingBar extends StatelessWidget {
         onTap: session.isRunning || session.isSaving
             ? null
             : () async {
-                final updated = await RecordingSettingsSheet.show(context, s);
+                final store = session.store;
+                final maps = store == null ? const <String>[] : MapStore(store.root).listSync();
+                final updated = await RecordingSettingsSheet.show(context, s, maps: maps);
                 if (updated != null) await session.updateSettings(updated);
               },
         child: Padding(
@@ -261,6 +266,40 @@ class _RecordingBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Live relocalization against the map chosen in the recording settings:
+/// one line under the recording bar, hidden when no map is chosen.
+class _RelocalizationLine extends StatelessWidget {
+  const _RelocalizationLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final LiveRelocalization reloc;
+    try {
+      reloc = context.watch<LiveRelocalization>();
+    } on ProviderNotFoundException {
+      return const SizedBox.shrink();
+    }
+    final text = reloc.status;
+    if (text == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final located = reloc.relocalizer?.fix != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(
+            located ? Icons.my_location : Icons.location_searching,
+            size: 16,
+            color: located ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        ],
       ),
     );
   }

@@ -72,7 +72,13 @@ class ImageToView {
 /// are skipped. Intrinsics: the saved calibration when there is one, ARKit's
 /// per-frame values otherwise ([chooseIntrinsics]).
 class MarkerOverlay extends StatefulWidget {
-  const MarkerOverlay({super.key, required this.sideM, this.detector = const ArucoMarkerDetector(), this.documents});
+  const MarkerOverlay({
+    super.key,
+    required this.sideM,
+    this.detector = const ArucoMarkerDetector(),
+    this.documents,
+    this.onDetections,
+  });
 
   /// Printed marker side from the recording settings, metres.
   final double sideM;
@@ -80,6 +86,9 @@ class MarkerOverlay extends StatefulWidget {
 
   /// Where `calibration.json` lives; the app's Documents folder by default.
   final Future<Directory> Function()? documents;
+
+  /// Called with each detected frame (live relocalization listens here).
+  final void Function(ArFrame frame, FrameDetections found)? onDetections;
 
   @override
   State<MarkerOverlay> createState() => _MarkerOverlayState();
@@ -119,6 +128,7 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
     final (k, source) = chooseIntrinsics(frame.intrinsics, _calibration);
     widget.detector.detect(jpeg, k, widget.sideM).then((found) {
       if (!mounted) return;
+      widget.onDetections?.call(frame, found);
       setState(() {
         _frame = frame;
         _found = found;

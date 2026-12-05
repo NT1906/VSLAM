@@ -26,7 +26,7 @@ handout `docs/IE415_handout.pdf`.
 | WP3 ArUco detection and pose | done | pass | **passed** (1.006 m at 1 m, 2.058 m at 2 m) |
 | WP4 keyframes, baselines, first map | done | pass | **passed** (2026-12-05, original phone) |
 | WP5 pose-graph optimizer | done | pass | run on the WP4 recording on the Mac; phone timing optional |
-| WP6 anchoring, relocalization | not started | | |
+| WP6 anchoring, relocalization | done | pass | repeat run pending; anchoring needs a tape-measured survey |
 | WP7 map view, interface | not started | | |
 | WP8 evaluation, export | not started | | |
 
