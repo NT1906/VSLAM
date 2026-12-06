@@ -1,6 +1,6 @@
 # VSLAM: visual–inertial SLAM with ArUco landmark anchors
 
-A Flutter app (Android + iOS) for the IE415 course project. The goal is to
+A Flutter app (iOS only) for the IE415 course project. The goal is to
 estimate the path of a phone carried through a room with ArUco markers on
 the walls, build a map of the markers, and show the trajectory relative to
 that map.
@@ -12,9 +12,8 @@ the remaining work in `docs/HANDOFF.md`. The technical report, slides and demo s
 `docs/report/`; device results in `docs/results/`.
 
 ## Team
-
+- Nisarg Trivedi (Leader)
 - Sriram Abbaraju
-- Nisarg Trivedi
 - Yashvi Doshi
 
 ## Status
@@ -67,10 +66,10 @@ the remaining work in `docs/HANDOFF.md`. The technical report, slides and demo s
 
 ## Requirements
 
-| | Android | iOS |
+| iOS |
 |---|---|---|
-| OS | 7.0+ (API 24) | 15.0+ |
-| AR | [ARCore-supported device](https://developers.google.com/ar/devices) with Google Play Services for AR | ARKit device (A9 or newer) |
+| OS | 15.0+ |
+| AR| ARKit device (A9 or newer) |
 | Sensors | Accelerometer and gyroscope | Built in |
 
 Use a real phone. Emulators and simulators can't run AR.
@@ -84,7 +83,6 @@ flutter run --release   # with a phone connected
 
 Developed with Flutter 3.47.9 (Dart 3.13.7) and Xcode 27.2.
 
-- **Android:** Android SDK (API 36) and JDK 17. ARCore comes from Gradle.
 - **iOS:** Xcode. Open `ios/Runner.xcworkspace` once and set a development
   team.
 
