@@ -151,7 +151,7 @@ phone on 6 December 2026 (results in `docs/results/`).
 | 2. System design document | `docs/DESIGN.md` (PDF: `docs/DESIGN.pdf`) |
 | 3. Working prototype | this app (build below) |
 | 4. Source code and build instructions | this repository; [Build and run](#build-and-run) |
-| 5. Dataset with metadata | released separately: `VSLAM_dataset_2026-12-06_loop3.zip` (representative) and `_full.zip` (all 8 recordings), each with a README |
+| 5. Dataset with metadata | [release v1.0](https://github.com/NT1906/VSLAM/releases/tag/v1.0): `VSLAM_dataset_complete.zip` (all 17 recordings, maps, calibration, survey) and `VSLAM_dataset_2026-12-06_loop3.zip` (representative experiment), each with a README |
 | 6. Technical report | `docs/report/report.pdf` and `report.docx` |
 | 7. Demonstration video | recorded separately; shot list in `docs/report/DEMO_VIDEO.md` |
 | 8. Final presentation | `docs/report/slides.pptx` |
