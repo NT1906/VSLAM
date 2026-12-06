@@ -22,14 +22,15 @@ the remaining work in `docs/HANDOFF.md`. The technical report, slides and demo s
 | Area | Status |
 |---|---|
 | Sensor acquisition | ARKit frames (960×720 gray, 10 Hz, fixed focus) with per-frame intrinsics and pose; CoreMotion accelerometer and gyroscope at 100 Hz; all on one timestamp clock. Device checks passed (WP1). |
-| Dataset save / load | **Done in code (WP1).** Every recording is saved to a session folder; sessions can be listed, opened, renamed, exported (zip) and deleted, and replayed through the same interface as live data. |
+| Dataset save / load | **Done (WP1); used in the device experiments.** Every recording is saved to a session folder; sessions can be listed, opened, renamed, exported (zip) and deleted, and replayed through the same interface as live data. |
 | Calibration, time offset | **Done (WP2).** Chessboard calibration sheet (OpenCV, k1/k2 only) with ARKit comparison; camera–IMU time offset and rotation from a rotation recording (session screen → IMU alignment). Device checks passed: RMS 0.467 px; R_ci 0.10° from Apple's axes. |
-| ArUco detection | **Done in code (WP3).** `DICT_4X4_50` with sub-pixel corners, IPPE pose, the spec's rejection rules; live outlines, IDs and distances on the camera view; session screen → Detect markers writes `results/detections.csv`. Marker sheet `docs/markers_4x4_50_ids0-9.pdf`. Device check passed: 1.006 m at 1 m, 2.058 m at 2 m. |
+| ArUco detection | **Done (WP3); used in the device experiments.** `DICT_4X4_50` with sub-pixel corners, IPPE pose, the spec's rejection rules; live outlines, IDs and distances on the camera view; session screen → Detect markers writes `results/detections.csv`. Marker sheet `docs/markers_4x4_50_ids0-9.pdf`. Device check passed: 1.006 m at 1 m, 2.058 m at 2 m. |
 | Keyframes, baselines, first map | **Done (WP4).** Device check passed 2026-12-05: 5 markers placed on two walls 91° apart, 0 tracking gaps. Session screen → Build map: keyframes (0.25 m / 15° / marker ≥ 0.3 s), baseline 1 (ARKit odometry chained), baseline 2 (IMU dead reckoning, biases from a still window), each marker placed at first sight; writes `results/traj_arkit.csv`, `traj_imu.csv`, `map.json`; Save map → `maps/<room>.json`. Tested on simulated recordings. |
-| Pose-graph optimizer | **Done in code (WP5).** Odometry and marker-corner factors with analytic Jacobians, own Levenberg–Marquardt (Huber, gating pass, block-tridiagonal + Schur solve), gyroscope check, loop closures, mapping / anchoring / relocalization modes. Session screen → Optimize writes `results/traj_optimized.csv`, the optimized `map.json`, `optimization.json`. Simulation: mapping RMSE 20–22 cm → 3–5 cm, anchoring < 0.7 cm. WP4 recording: 6 iterations, 59 ms. |
-| Anchoring, relocalization | **Done in code (WP6).** Room ground truth `ground_truth/<room>.json` (tape-measured frame, surveyed markers as centre + facing, floor checkpoints). Recording settings → Relocalize against map: the camera screen shows the time to first fix and the pose in the map. Optimize → Anchoring (ground truth) or Relocalization (saved map), with time to first fix in `optimization.json`. Simulation: anchoring 0.6 cm, relocalization 0.5 cm, live fix from one marker within 4.7 cm. |
-| Map view, processing, diagnostics | **Done in code (WP7).** Session screen → Map: top-down view with the optimized, ARKit and IMU trajectories, markers with ID and facing, scale bar, pinch zoom, tap a marker for its pose and counts. Optimize opens a processing screen: mode (mapping / anchoring / relocalize), marker observations on/off, gyroscope check on/off, progress. While recording, the pose graph runs incrementally; camera screen → map icon shows the live map. Diagnostics add markers in view, detection rate and time, the live graph, the time offset and the last optimization. |
-| Evaluation, export | **Done in code (WP8).** While recording, Checkpoint marks when the camera is over a floor cross. After Optimize the run is evaluated (optionally against a room survey): checkpoint error, start–end drift and drift per metre, heading error, marker position and orientation error, loop-closure residuals, time to first fix, detection rate and time, optimization time; for the optimized, ARKit-only and IMU-only trajectories. Session screen → Results: the latest run and a table of all runs; share as CSV. Processing screen: marker subset (sparse vs dense) and the survey to evaluate against. Sessions list → table icon exports every session's metrics; ruler icon enters the tape-measured room survey. |
+| Pose-graph optimizer | **Done (WP5); used in the device experiments.** Odometry and marker-corner factors with analytic Jacobians, own Levenberg–Marquardt (Huber, gating pass, block-tridiagonal + Schur solve), gyroscope check, loop closures, mapping / anchoring / relocalization modes. Session screen → Optimize writes `results/traj_optimized.csv`, the optimized `map.json`, `optimization.json`. Simulation: mapping RMSE 20–22 cm → 3–5 cm, anchoring < 0.7 cm. WP4 recording: 6 iterations, 59 ms. |
+| Anchoring, relocalization | **Done (WP6); used in the device experiments.** Room ground truth `ground_truth/<room>.json` (tape-measured frame, surveyed markers as centre + facing, floor checkpoints). Recording settings → Relocalize against map: the camera screen shows the time to first fix and the pose in the map. Optimize → Anchoring (ground truth) or Relocalization (saved map), with time to first fix in `optimization.json`. Simulation: anchoring 0.6 cm, relocalization 0.5 cm, live fix from one marker within 4.7 cm. |
+| Map view, processing, diagnostics | **Done (WP7); used in the device experiments.** Session screen → Map: top-down view with the optimized, ARKit and IMU trajectories, markers with ID and facing, scale bar, pinch zoom, tap a marker for its pose and counts. Optimize opens a processing screen: mode (mapping / anchoring / relocalize), marker observations on/off, gyroscope check on/off, progress. While recording, the pose graph runs incrementally; camera screen → map icon shows the live map. Diagnostics add markers in view, detection rate and time, the live graph, the time offset and the last optimization. |
+| Memory and power | **Done.** App memory, battery, thermal state and Low Power Mode sampled once a second while recording and processing; in `metrics.csv`, the results screen and diagnostics. |
+| Evaluation, export | **Done (WP8); used in the device experiments.** While recording, Checkpoint marks when the camera is over a floor cross. After Optimize the run is evaluated (optionally against a room survey): checkpoint error, start–end drift and drift per metre, heading error, marker position and orientation error, loop-closure residuals, time to first fix, detection rate and time, optimization time; for the optimized, ARKit-only and IMU-only trajectories. Session screen → Results: the latest run and a table of all runs; share as CSV. Processing screen: marker subset (sparse vs dense) and the survey to evaluate against. Sessions list → table icon exports every session's metrics; ruler icon enters the tape-measured room survey. |
 
 ## What the app does now
 
@@ -140,8 +141,17 @@ widget tests of recording and managing sessions. OpenCV runs under
 `flutter test` on macOS. The native ARKit and CoreMotion code can only be tested on a
 device: see `docs/DEVICE_CHECKS.md`.
 
-## Next steps
+## Deliverables
 
-All work packages are done in code. Next: the device checks still open
-(WP6, WP7, WP8) together with the five handout experiments
-(`docs/EXPERIMENTS.md`, `docs/DEVICE_CHECKS.md`); see `docs/PROGRESS.md`.
+All work packages are done, and the five handout experiments were run on the
+phone on 6 December 2026 (results in `docs/results/`).
+
+| Handout deliverable | Where |
+|---|---|
+| 2. System design document | `docs/DESIGN.md` (PDF: `docs/DESIGN.pdf`) |
+| 3. Working prototype | this app (build below) |
+| 4. Source code and build instructions | this repository; [Build and run](#build-and-run) |
+| 5. Dataset with metadata | released separately: `VSLAM_dataset_2026-12-06_loop3.zip` (representative) and `_full.zip` (all 8 recordings), each with a README |
+| 6. Technical report | `docs/report/report.pdf` and `report.docx` |
+| 7. Demonstration video | recorded separately; shot list in `docs/report/DEMO_VIDEO.md` |
+| 8. Final presentation | `docs/report/slides.pptx` |

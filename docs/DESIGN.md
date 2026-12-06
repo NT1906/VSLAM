@@ -1,13 +1,14 @@
 # VSLAM on iPhone: system design
 
-This document describes the system as it is built so far. It grows with each
-work package (see `docs/SPEC.md` section 5 and `docs/PROGRESS.md`). Sections
-for parts that do not exist yet are not written in advance.
+This document describes the finished system: architecture, coordinate
+frames, data flow, calibration procedure and estimation method. Work
+packages (WP1–WP6) are listed in `docs/SPEC.md` section 5 and
+`docs/PROGRESS.md`; results are in the technical report.
 
 ## 1. Architecture
 
-One Flutter app on the iPhone does acquisition, storage, replay and (in later
-packages) processing and display. Native Swift code (`ios/Runner/ArPlugin.swift`)
+One Flutter app on the iPhone does acquisition, storage, replay, processing
+and display. Native Swift code (`ios/Runner/ArPlugin.swift`)
 owns the ARKit session and CoreMotion; everything after acquisition is Dart.
 
 Processing a saved session: Detect markers (section 6) → Build map
@@ -26,7 +27,7 @@ CoreMotion ──────► ImuStream     ──► vslam/imu       (accel 
                        SlamService / ImuService (Dart)
                                          │
                                  LiveSensorSource ─┐
-                                                   ├─► SensorSource ─► processing (WP3+)
+                                                   ├─► SensorSource ─► processing     
   sessions/<folder>/ ─► SessionReader ─► ReplaySource ┘
           ▲
           └── SessionRecorder ◄── LiveSensorSource   (while recording)
@@ -130,7 +131,8 @@ Documents/sessions/<yyyy-mm-dd>_<hh-mm-ss>_<label>/
   frames/000001.jpg
   arkit_poses.csv   t_us,tx,ty,tz,qx,qy,qz,qw,tracking_state
   imu.csv           t_us,sensor,x,y,z          (sensor = acc | gyro)
-  results/          filled by processing in later packages
+  resources.json    memory and power while recording
+  results/          written by processing (metrics, maps, trajectories)
 Documents/recording_settings.json   last used recording settings
 ```
 
@@ -866,6 +868,15 @@ survey). The session screen's **Results** shows the latest run per
 trajectory and a table of all runs of the session; its share button sends
 `metrics.csv` and `metrics.json`. The sessions list's table icon shares
 every session's rows in one `all_metrics.csv`.
+
+### 11.7 Memory and power (`lib/services/resource_monitor.dart`)
+
+`ResourceMonitor` samples the native `resources` call once a second:
+app memory (`phys_footprint`), battery level (1 % steps), charging,
+thermal state and Low Power Mode. A recording writes the summary to
+`resources.json`; a processing run measures itself. Peak and mean memory,
+battery used (and per hour for runs of 60 s or more) and the highest
+thermal state go into `metrics.csv` and the diagnostics panel.
 
 ## 12. Implemented, configured, reused
 
