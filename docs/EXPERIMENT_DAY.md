@@ -11,7 +11,8 @@ and its cable.
 ## A. Install the latest build (5 min)
 
 1. Phone connected by cable and unlocked. On the Mac, in the project:
-   `flutter run --release`.
+   `flutter run --release`. Do **not** use `flutter install`: it deletes
+   the app first, and with it the calibration, sessions and surveys.
 2. Home screen status line ends with **calibrated K**. If it says ARKit K
    instead, calibrate first: grid icon (DEVICE_CHECKS 2.2).
 

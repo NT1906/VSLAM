@@ -56,6 +56,21 @@ re-processed with exactly the code that ran live.
 
 ## 3. Acquisition (WP1)
 
+### 3.0 Tracking state at Start
+
+By default ARKit relocalizes after an interruption (app in the
+background, phone locked) and reports "limited (Relocalizing)" until it
+recognises the old scene, which on the device could take minutes: device
+recording loop2 (2026-12-06) has 490 frames and not one tracked pose. The
+app therefore declines relocalization (`sessionShouldAttemptRelocalization`
+returns false) and restarts tracking when an interruption ends. As a second
+guard, Start is refused while tracking
+is limited or stopped; the app restarts world tracking
+(`resetTracking`: a fresh `ARWorldTrackingConfiguration` run with
+`.resetTracking`) and asks to press Start again once the badge says SLAM
+tracking. "Initializing" is allowed: it becomes tracking within a second,
+during the still start.
+
 ### 3.1 Camera frames
 
 - ARKit captures `capturedImage` (typically 1920×1440, landscape, 60 Hz) with
@@ -275,11 +290,45 @@ Applied in this order; the first failing rule is recorded as the status:
 
 | Status | Rule | Default |
 | --- | --- | --- |
+| `unknown_id` | ID above `maxMarkerId` (not on the printed sheet) | 9 |
 | `small` | shortest image edge < `minMarkerSidePx` | 20 px |
 | `no_pose` | PnP returned no solution | |
 | `reproj` | best RMS > `maxReprojectionRmsPx` | 2 px |
 | `angle` | angle between marker +z and the direction to the camera > `maxViewAngleDeg` | 65° |
 | `ambiguous` | second RMS < `ippeAmbiguityRatio × max(best RMS, cornerSigmaPx)` | 2 × max(best, 0.5 px) |
+
+The ID rule was added after calibration on the phone: with the calibrated
+intrinsics a laptop keyboard decoded as ID 17 at about 2 m and passed every
+geometric rule. Only IDs 0–9 are printed, so any other ID is a pattern in
+the scene; rejecting it keeps such false landmarks out of the map.
+
+**Resolving ambiguous detections** (`AmbiguityResolver`, live and
+offline). A marker seen nearly head-on stays ambiguous in every single
+image: in device recording loop3 (2026-12-06) marker 4 was ambiguous in
+all 87 views and never entered the map. Two facts settle most of them:
+gravity (the markers hang upright, so the true pose has the marker's +y
+within 15° of world up; the flipped pose, when tilt separates them, was
+about 50° off) and other views (the marker is static, so its true
+orientation in the ARKit world repeats from every direction while the
+flipped one turns with the viewpoint; three supporting views from
+directions at least 6° apart, matching within 5°, and none for the other
+pose). A resolved detection is accepted with the chosen pose first. On
+loop3: 155 views resolved by gravity, 137 by other views; marker 4 went
+from 0 to 77 accepted views and marker 5 from 13 to 173; for every marker
+with unambiguous views as well, the resolved normals agreed with them
+within about 1°. Views that neither fact settles (the first views of a
+marker, or many views from one spot) stay ambiguous; they still enter the
+graph as corner factors. `detections.json` records the counts
+(`ambiguous_resolved`) and `rules_version`; results from older rules are
+detected again before processing.
+
+The live overlay draws an ambiguous marker green like an accepted one,
+labelled with its orientation uncertainty (`angle ±n°`, half the angle
+between the two poses): it is found, its position is the same under both
+poses, and its corners are factors in the graph. Example: marker 0 in
+device recording loss1, seen only head-on from one spot (viewing
+direction varying by 9°), keeps two poses 13° apart, `angle ±7°`; no
+information in those images can choose between them.
 
 The ambiguity rule says: the flipped pose would also fit the corners to
 within about twice the corner noise, so noise could swap the two. The floor
@@ -553,6 +602,14 @@ everything so far. Detections of not-yet-placed markers wait until the
 marker is placed. Its result is the batch start; the same class is the
 incremental (live) mode of spec WP5, run during a recording by
 `LiveMapper` (section 10.3).
+
+The loop closes at the first **accepted** detection of a return, however
+many ambiguous views came first (`LoopTracker`). The first version
+counted ambiguous views as "seen", which restarted the 8 s clock: in the
+device recording loop1 (2026-12-06) markers 1 and 2 came back after 30 s,
+were ambiguous for 2.7 s, then accepted, and no loop closure was found.
+With the fix the same recording closes two loops (residuals 3.4 cm and
+1.2 cm: ARKit's drift after a 12.7 m lap).
 
 ### 8.6 Gyro check (`lib/estimation/gyro_check.dart`)
 

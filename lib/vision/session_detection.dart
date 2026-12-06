@@ -4,6 +4,8 @@ import 'dart:io';
 import '../calibration/camera_calibration.dart';
 import '../dataset/session_files.dart';
 import '../dataset/session_reader.dart';
+import '../estimation/config.dart';
+import 'ambiguity_resolver.dart';
 import 'aruco_detector.dart';
 import 'camera_model.dart';
 import 'marker_observation.dart';
@@ -41,6 +43,26 @@ enum IntrinsicsSource {
   return (k, IntrinsicsSource.calibration);
 }
 
+/// Version of the detection rules written to `detections.json`. Raised
+/// whenever the rules change what is accepted, so saved results from older
+/// rules are detected again instead of reused:
+/// 1. WP3 rules; 2. IDs above the printed sheet rejected, ambiguous
+/// detections resolved by gravity and other views.
+const detectionRulesVersion = 2;
+
+/// True when the session's `detections.json` was written with the current
+/// [detectionRulesVersion].
+bool detectionsCurrentSync(Directory session) {
+  final f = File('${session.path}/${SessionFiles.results}/$detectionsSummaryFile');
+  if (!f.existsSync()) return false;
+  try {
+    final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    return j['rules_version'] == detectionRulesVersion;
+  } on FormatException {
+    return false;
+  }
+}
+
 /// Totals of one detection run over a saved session.
 class DetectionSummary {
   const DetectionSummary({
@@ -54,6 +76,8 @@ class DetectionSummary {
     required this.sideM,
     required this.intrinsicsSource,
     required this.intrinsics,
+    this.resolvedByGravity = 0,
+    this.resolvedByViews = 0,
   });
 
   final int frames;
@@ -76,10 +100,16 @@ class DetectionSummary {
   /// or ARKit's).
   final CameraIntrinsics? intrinsics;
 
+  /// Ambiguous detections accepted after [AmbiguityResolver] chose their
+  /// pose by gravity or by other views (included in [accepted]).
+  final int resolvedByGravity;
+  final int resolvedByViews;
+
   int get acceptedTotal => accepted.values.fold(0, (a, b) => a + b);
   int get rejectedTotal => rejected.values.fold(0, (a, b) => a + b);
 
   Map<String, dynamic> toJson() => {
+    'rules_version': detectionRulesVersion,
     'frames': frames,
     'frames_with_image': framesWithImage,
     'frames_with_accepted_marker': framesWithAccepted,
@@ -91,6 +121,7 @@ class DetectionSummary {
     'dictionary': 'DICT_4X4_50',
     'intrinsics_source': intrinsicsSource.name,
     'intrinsics': intrinsics?.toJson(),
+    'ambiguous_resolved': {'gravity': resolvedByGravity, 'views': resolvedByViews},
   };
 }
 
@@ -101,6 +132,7 @@ Future<DetectionSummary> detectSession(
   SessionData data, {
   CalibrationResult? calibration,
   MarkerDetector detector = const ArucoMarkerDetector(),
+  SlamConfig config = const SlamConfig(),
   void Function(int done, int total)? onProgress,
 }) async {
   final side = data.meta.settings.markerSideM;
@@ -115,6 +147,7 @@ Future<DetectionSummary> detectSession(
   var maxMs = 0.0;
   var source = calibration == null ? IntrinsicsSource.arkit : IntrinsicsSource.calibration;
   CameraIntrinsics? firstK;
+  final resolver = AmbiguityResolver(config: config);
   try {
     for (var i = 0; i < data.frames.length; i++) {
       final frame = data.frames[i].event;
@@ -128,7 +161,7 @@ Future<DetectionSummary> detectSession(
         totalMs += found.detectMs;
         if (found.detectMs > maxMs) maxMs = found.detectMs;
         var any = false;
-        for (final m in found.markers) {
+        for (final m in resolver.resolve(frame.vioPose, found.markers)) {
           csv.writeln(m.toCsvRow(frame.tUs));
           if (m.accepted) {
             accepted[m.id] = (accepted[m.id] ?? 0) + 1;
@@ -155,6 +188,8 @@ Future<DetectionSummary> detectSession(
     sideM: side,
     intrinsicsSource: source,
     intrinsics: firstK,
+    resolvedByGravity: resolver.resolvedByGravity,
+    resolvedByViews: resolver.resolvedByViews,
   );
   await File('${results.path}/$detectionsSummaryFile')
       .writeAsString(const JsonEncoder.withIndent('  ').convert(summary.toJson()));

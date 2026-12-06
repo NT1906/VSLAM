@@ -132,6 +132,12 @@ class SlamService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Restarts ARKit world tracking from scratch (a new world origin).
+  /// Used when tracking is stuck in a limited state before a recording.
+  Future<void> resetTracking() async {
+    await _invoke<bool>('resetTracking');
+  }
+
   /// Hardware model, OS and app version from the native side, or null
   /// when there is no native side (tests, desktop).
   Future<Map<Object?, Object?>?> deviceInfo() => _invoke<Map<Object?, Object?>>('deviceInfo');

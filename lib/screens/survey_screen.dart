@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:vector_math/vector_math_64.dart';
 
+import '../estimation/config.dart';
 import '../evaluation/ground_truth.dart';
 
 /// Parses a typed number; accepts a decimal comma. Null when not a number.
@@ -25,7 +26,9 @@ const wallFacings = <int, String>{
   final ids = <int>{};
   for (final m in gt.markers) {
     if (!ids.add(m.id)) errors.add('Marker ${m.id} is listed twice.');
-    if (m.id < 0 || m.id > 49) errors.add('Marker ID ${m.id}: the printed sheet has IDs 0–49.');
+    if (m.id < 0 || m.id > const SlamConfig().maxMarkerId) {
+      errors.add('Marker ID ${m.id}: the printed sheet has IDs 0–${const SlamConfig().maxMarkerId}.');
+    }
     final p = m.wTm.translation;
     if (p.z <= 0 || p.z > 4) errors.add('Marker ${m.id}: height ${p.z} m is not a wall height (centre above the floor, metres).');
     if (p.x < 0 || p.y < 0) errors.add('Marker ${m.id}: x and y are measured from the origin corner, so they are not negative.');

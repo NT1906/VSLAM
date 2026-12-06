@@ -816,6 +816,20 @@ experiments, since it needs the surveyed room.
 Handover: `docs/HANDOFF.md` describes the state and the plan for WP4's
 device check and WP5–WP8.
 
-All work packages are done in code. Still to run on the phone, together
-with the five experiments: WP6 (repeat run; anchoring once the room is
-surveyed), WP7 (live map) and WP8 (checkpoints, results, CSV).
+All work packages are done in code.
+
+Device experiments 2026-12-06 done (results and their reading:
+`docs/results/RESULTS_2026-12-06.md`): camera calibration (RMS 0.397 px),
+the five experiments (simple path, closed loop with all / sparse / no
+markers, marker loss, repeat run relocalized against a saved map,
+difficult condition: fast walking), WP6 offline relocalization, WP8
+metrics and CSV. Ground truth without a tape survey: start and end in a
+fixed resting spot, and the saved map's origin. Fixes from these runs:
+marker IDs above 9 rejected; loop closures no longer hidden by ambiguous
+first views; Start refused while ARKit tracking is limited and no ARKit
+relocalization after interruptions; ambiguous detections resolved by
+gravity and other views (152 tests).
+
+Not run on the phone: anchoring mode (needs a tape-measured survey, left
+out by choice), the live map screen (WP7) and live relocalization during a
+recording.

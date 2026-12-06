@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
 import 'package:vslam/core/se3.dart';
 import 'package:vslam/dataset/session_reader.dart';
+import 'package:vslam/estimation/config.dart';
 import 'package:vslam/estimation/pose_graph.dart';
 import 'package:vslam/estimation/relocalizer.dart';
 import 'package:vslam/estimation/session_baselines.dart';
@@ -242,4 +243,43 @@ void main() {
     expect(run.result.mode, SlamMode.anchoring);
     expect(run.firstFix, isNotNull);
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  group('loop closure tracker', () {
+    MarkerObservation amb(int id) => MarkerObservation(
+          id: id,
+          corners: [Vector2.zero(), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)],
+          solutions: [PnpSolution(Pose3(rotZ(0.1), Vector3(0, 0, 1)), 0.2)],
+          sidePx: 60,
+          viewAngleDeg: 10,
+          rejection: MarkerRejection.ambiguous,
+        );
+    int s(double t) => (t * 1e6).round();
+
+    test('ambiguous first views of a returning marker do not hide the loop (device loop1)', () {
+      // Device recording 2026-12-06 loop1: marker 1 accepted 3–8.8 s, then
+      // ambiguous 38.8–40.9 s and accepted from 41.2 s. The loop closes at
+      // 41.2 s with the 30 s gap, not at the first ambiguous view.
+      final t = LoopTracker(const SlamConfig());
+      bool stored(int id) => true;
+      expect(t.offer(s(3), [obs(1, 1)], stored), isEmpty);
+      expect(t.offer(s(8.8), [obs(1, 1)], stored), isEmpty);
+      for (final x in [38.8, 39.1, 40.9]) {
+        expect(t.offer(s(x), [amb(1)], stored), isEmpty);
+      }
+      final loop = t.offer(s(41.2), [obs(1, 1)], stored);
+      expect(loop, hasLength(1));
+      expect(loop.single.$2, closeTo(30.0, 1e-9));
+      expect(t.offer(s(41.5), [obs(1, 1)], stored), isEmpty, reason: 'one closure per return');
+      // Away again for 10 s: a second loop.
+      expect(t.offer(s(51.5), [obs(1, 1)], stored), hasLength(1));
+    });
+
+    test('no loop for short gaps or markers not yet placed', () {
+      final t = LoopTracker(const SlamConfig());
+      expect(t.offer(s(0), [obs(2, 1)], (_) => true), isEmpty);
+      expect(t.offer(s(7.9), [obs(2, 1)], (_) => true), isEmpty);
+      expect(t.offer(s(0), [amb(3)], (_) => false), isEmpty);
+      expect(t.offer(s(20), [obs(3, 1)], (_) => false), isEmpty, reason: 'first placement, not a return');
+    });
+  });
 }

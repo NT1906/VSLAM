@@ -169,7 +169,7 @@ void main() {
         checkpoints: [Checkpoint('A', Vector3.zero())],
         markerSideM: 14.2,
       ));
-      expect(bad.errors.join('\n'), allOf(contains('name'), contains('listed twice'), contains('0–49'), contains('height'),
+      expect(bad.errors.join('\n'), allOf(contains('name'), contains('listed twice'), contains('0–9'), contains('height'),
           contains('not negative'), contains('Marker side')));
       expect(bad.warnings.join('\n'), allOf(contains('6–10'), contains('y = 0.4 m'), contains('checkpoint')));
       expect(parseMeasure('1,25'), 1.25);

@@ -6,10 +6,16 @@
 /// dead-reckoning part. Later packages add factor and solver parameters.
 class SlamConfig {
   const SlamConfig({
+    this.maxMarkerId = 9,
     this.minMarkerSidePx = 20,
     this.maxViewAngleDeg = 65,
     this.maxReprojectionRmsPx = 2.0,
     this.ippeAmbiguityRatio = 2.0,
+    this.ambiguityUprightDeg = 15,
+    this.ambiguityTiltedDeg = 35,
+    this.ambiguityMatchDeg = 5,
+    this.ambiguityMinViewChangeDeg = 6,
+    this.ambiguityMinSupport = 3,
     this.cornerSigmaPx = 0.5,
     this.keyframeTranslationM = 0.25,
     this.keyframeRotationDeg = 15,
@@ -37,6 +43,13 @@ class SlamConfig {
     this.lmMaxIterations = 100,
   });
 
+  /// A detection is rejected when its ID is above this: the printed sheet
+  /// (`docs/markers_4x4_50_ids0-9.pdf`) has IDs 0–9, so a higher ID is a
+  /// pattern in the scene that decoded as a marker (keyboard keys did, as
+  /// ID 17, during calibration on the phone). Raise it if more markers are
+  /// printed.
+  final int maxMarkerId;
+
   /// A detection is rejected when its shortest image edge is shorter than
   /// this (pixels at the 960 × 720 frame size). Below it the corners carry
   /// too little geometry for a pose.
@@ -60,6 +73,25 @@ class SlamConfig {
   /// corner noise keeps a near-perfect best fit (synthetic data, RMS ≈ 0.01
   /// px) from making every alternative look "much worse".
   final double ippeAmbiguityRatio;
+
+  /// Resolving ambiguous detections ([AmbiguityResolver], spec 4.4).
+  /// Gravity: a pose whose marker +y axis is within [ambiguityUprightDeg]
+  /// of world up is taken over one tilted by more than
+  /// [ambiguityTiltedDeg]. The 15° allows for crooked taping (marker 3 in
+  /// loop3 hangs 9° off); the flipped pose, when tilt tells them apart, was
+  /// tilted by about 50°.
+  final double ambiguityUprightDeg;
+  final double ambiguityTiltedDeg;
+
+  /// Other views: two orientations "match" within [ambiguityMatchDeg];
+  /// only views from a direction at least [ambiguityMinViewChangeDeg]
+  /// different count (from the same direction the flipped pose repeats
+  /// too); a pose needs [ambiguityMinSupport] supporting views and the
+  /// other none. Two poses closer than [ambiguityMatchDeg] are not told
+  /// apart; the better fit is kept.
+  final double ambiguityMatchDeg;
+  final double ambiguityMinViewChangeDeg;
+  final int ambiguityMinSupport;
 
   /// Standard deviation of a detected corner, pixels at 960 px width
   /// (spec section 4.4). Used here for the ambiguity floor; the marker

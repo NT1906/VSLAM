@@ -432,6 +432,10 @@ class RoomSimulation {
       }
     }
     await File('${writer.directory.path}/${SessionFiles.results}/$detectionsFile').writeAsString(csv.toString());
+    // Mark the simulated detections as current, so processing uses them
+    // instead of detecting again (the frames have no images).
+    await File('${writer.directory.path}/${SessionFiles.results}/$detectionsSummaryFile')
+        .writeAsString('{"rules_version": $detectionRulesVersion}');
     return writer.directory;
   }
 }

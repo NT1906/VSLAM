@@ -170,6 +170,18 @@ void main() {
       expect(r(0.8, 1.61), isNull);
     });
 
+    test('IDs above the printed sheet (0–9) are rejected first', () {
+      final good = [PnpSolution(pose, 0.2), PnpSolution(markerPose(1.1, yawDeg: -28), 3)];
+      expect(MarkerObservation.evaluate(id: 9, corners: corners, solutions: good).rejection, isNull);
+      final o = MarkerObservation.evaluate(id: 17, corners: corners, solutions: good);
+      expect(o.rejection, MarkerRejection.unknownId);
+      expect(o.statusCode, 'unknown_id');
+      expect(MarkerRejection.fromCode('unknown_id'), MarkerRejection.unknownId);
+      final wide = MarkerObservation.evaluate(
+          id: 17, corners: corners, solutions: good, config: const SlamConfig(maxMarkerId: 49));
+      expect(wide.rejection, isNull);
+    });
+
     test('rules in order: small, no pose, reprojection, angle', () {
       final tiny = [Vector2(0, 0), Vector2(19, 0), Vector2(19, 19), Vector2(0, 19)];
       expect(MarkerObservation.evaluate(id: 1, corners: tiny, solutions: [PnpSolution(pose, 9)]).rejection,

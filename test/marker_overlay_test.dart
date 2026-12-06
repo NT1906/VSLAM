@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:vector_math/vector_math_64.dart';
+import 'package:vslam/core/se3.dart';
 import 'package:vslam/slam/ar_frame.dart';
 import 'package:vslam/slam/ar_pose.dart';
 import 'package:vslam/slam/slam_service.dart';
@@ -101,7 +103,12 @@ void main() {
       MarkerObservation obs(SceneMarker m, MarkerRejection? r) => MarkerObservation(
         id: m.id,
         corners: m.corners(k),
-        solutions: [PnpSolution(m.cTm, 0.1)],
+        solutions: [
+          PnpSolution(m.cTm, 0.1),
+          // The flipped pose, 14° away: shown as an angle uncertainty of ±7°.
+          if (r == MarkerRejection.ambiguous)
+            PnpSolution(Pose3(m.cTm.rotation.multiplied(Matrix3.rotationY(14 * math.pi / 180)), m.cTm.translation), 0.15),
+        ],
         sidePx: 80,
         viewAngleDeg: 30,
         rejection: r,
@@ -120,7 +127,7 @@ void main() {
       expect(detector.calls.single.$2, 0.123);
       expect(detector.calls.single.$1.fx, k.fx); // no calibration in Documents → ARKit's
       expect(find.text('ID 3  1.000 m'), findsOneWidget);
-      expect(find.text('ID 8  2.000 m  ambiguous'), findsOneWidget);
+      expect(find.text('ID 8  2.000 m  angle ±7°'), findsOneWidget);
       expect(find.textContaining('ARKit K · 2 found · 14 ms'), findsOneWidget);
     });
 

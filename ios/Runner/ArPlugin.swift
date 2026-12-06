@@ -28,6 +28,9 @@ final class ArPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   let frames = FrameStream()
   private(set) lazy var imu = ImuStream(toEpochMicros: { [unowned self] in self.epochMicros($0) })
 
+  /// The AR view on screen (for resetTracking).
+  weak var view: ArPlatformView?
+
   /// Minimum spacing of streamed frames in seconds; 0 disables them.
   var frameInterval: TimeInterval = 0.1
 
@@ -61,6 +64,9 @@ final class ArPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       result(nil)
     case "deviceInfo":
       result(Self.deviceInfo())
+    case "resetTracking":
+      view?.resetTracking()
+      result(view != nil)
     case "hasCameraPermission":
       result(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
     case "requestCameraPermission":
@@ -230,7 +236,9 @@ final class ArViewFactory: NSObject, FlutterPlatformViewFactory {
   }
 
   func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
-    ArPlatformView(frame: frame, plugin: plugin)
+    let view = ArPlatformView(frame: frame, plugin: plugin)
+    plugin.view = view
+    return view
   }
 
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
@@ -269,6 +277,14 @@ final class ArPlatformView: NSObject, FlutterPlatformView, ARSessionDelegate {
   }
 
   func view() -> UIView { sceneView }
+
+  /// Restarts world tracking from scratch. ARKit can stay in "limited
+  /// (relocalizing)" after an interruption for as long as it fails to
+  /// recognise the old scene (device, 2026-12-06: a whole 49 s recording
+  /// without one tracked pose); a fresh run tracks again within a second.
+  func resetTracking() {
+    DispatchQueue.main.async { self.run() }
+  }
 
   private func run() {
     guard ARWorldTrackingConfiguration.isSupported else {
@@ -437,9 +453,17 @@ final class ArPlatformView: NSObject, FlutterPlatformView, ARSessionDelegate {
     send(state: "limited", reason: "Session interrupted")
   }
 
-  /// Relocalize after an interruption instead of resetting, so the world
-  /// origin (and the recorded trajectory) stays consistent.
-  func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { true }
+  /// Never relocalize after an interruption: restart tracking at once.
+  /// Relocalizing waits until ARKit recognises the old scene, which on the
+  /// device often never happened (2026-12-06: "Relocalizing" for minutes,
+  /// and a whole recording without a pose). A restart tracks again within
+  /// a second; a recording interrupted mid-way shows a tracking gap, which
+  /// the pipeline already handles (keyframe split, inflated odometry noise).
+  func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { false }
+
+  func sessionInterruptionEnded(_ session: ARSession) {
+    run()
+  }
 }
 
 /// Encodes an 8-bit grayscale image as JPEG with ImageIO.

@@ -9,6 +9,10 @@ import 'camera_model.dart';
 /// Why a detected marker is not used for pose initialization (spec 4.4).
 /// Checked in this order; the first failing rule is recorded.
 enum MarkerRejection {
+  /// ID above [SlamConfig.maxMarkerId]: not on the printed sheet, so a
+  /// pattern in the scene (keyboard keys, tiles, text) decoded as a marker.
+  unknownId('unknown_id'),
+
   /// Shortest image edge under [SlamConfig.minMarkerSidePx].
   tooSmall('small'),
 
@@ -95,7 +99,9 @@ class MarkerObservation {
     final side = minEdgePx(corners);
     final angle = sorted.isEmpty ? double.nan : viewAngleOf(sorted.first.cTm);
     MarkerRejection? rejection;
-    if (side < config.minMarkerSidePx) {
+    if (id < 0 || id > config.maxMarkerId) {
+      rejection = MarkerRejection.unknownId;
+    } else if (side < config.minMarkerSidePx) {
       rejection = MarkerRejection.tooSmall;
     } else if (sorted.isEmpty) {
       rejection = MarkerRejection.noPose;
@@ -143,6 +149,13 @@ class MarkerObservation {
 
   /// `cTm` of the best solution.
   Pose3? get cTm => best?.cTm;
+
+  /// Angle between the two PnP poses, degrees (null with fewer than two).
+  /// For an ambiguous detection the true orientation is one of the two,
+  /// so the orientation is uncertain by about this much; the position is
+  /// the same for both.
+  double? get ambiguityDeg =>
+      solutions.length < 2 ? null : rotationAngle(solutions[0].cTm.rotation.transposed().multiplied(solutions[1].cTm.rotation)) * 180 / math.pi;
 
   /// Distance from the camera centre to the marker centre, metres.
   double? get distanceM => best?.cTm.translation.length;

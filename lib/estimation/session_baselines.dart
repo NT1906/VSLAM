@@ -325,11 +325,12 @@ Future<BaselineRun> processSessionBaselines(
   void Function(double fraction)? onProgress,
 }) async {
   final csv = File('${data.directory.path}/${SessionFiles.results}/$detectionsFile');
-  if (!await csv.exists()) {
+  if (!await csv.exists() || !detectionsCurrentSync(data.directory)) {
     await detectSession(
       data,
       calibration: calibration,
       detector: detector,
+      config: config,
       onProgress: (done, total) => onProgress?.call(done / total),
     );
   }

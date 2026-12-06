@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 import '../calibration/camera_calibration.dart';
 import '../slam/ar_frame.dart';
 import '../slam/slam_service.dart';
+import '../vision/ambiguity_resolver.dart';
 import '../vision/aruco_detector.dart';
 import '../vision/marker_observation.dart';
 import '../vision/session_detection.dart';
@@ -110,6 +111,11 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
     _sub = context.read<SlamService>().frames.listen(_onFrame);
   }
 
+  /// Settles ambiguous detections by gravity and earlier views (spec 4.4),
+  /// so the overlay, the live map and live relocalization see the same
+  /// statuses as offline processing.
+  final _resolver = AmbiguityResolver();
+
   Future<void> _loadCalibration() async {
     try {
       final dir = await (widget.documents ?? getApplicationDocumentsDirectory)();
@@ -126,8 +132,9 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
     if (_busy || jpeg == null) return;
     _busy = true;
     final (k, source) = chooseIntrinsics(frame.intrinsics, _calibration);
-    widget.detector.detect(jpeg, k, widget.sideM).then((found) {
+    widget.detector.detect(jpeg, k, widget.sideM).then((raw) {
       if (!mounted) return;
+      final found = FrameDetections(_resolver.resolve(frame.vioPose, raw.markers), raw.detectMs);
       widget.onDetections?.call(frame, found);
       setState(() {
         _frame = frame;
@@ -178,7 +185,7 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
   Widget _label(MarkerObservation m, Offset at, Size size) {
     final d = m.distanceM;
     final text = 'ID ${m.id}${d == null ? '' : '  ${d.toStringAsFixed(3)} m'}'
-        '${m.accepted ? '' : '  ${_reason(m.rejection!)}'}';
+        '${m.accepted ? '' : '  ${_reason(m)}'}';
     return Positioned(
       left: (at.dx - 70).clamp(0, math.max(0, size.width - 140)),
       top: (at.dy - 12).clamp(0, math.max(0, size.height - 24)),
@@ -186,7 +193,7 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
       child: Center(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: (m.accepted ? Colors.green.shade800 : Colors.deepOrange.shade800).withValues(alpha: 0.85),
+            color: (_detected(m) ? Colors.green.shade800 : Colors.deepOrange.shade800).withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Padding(
@@ -198,12 +205,19 @@ class _MarkerOverlayState extends State<MarkerOverlay> {
     );
   }
 
-  static String _reason(MarkerRejection r) => switch (r) {
+  /// Accepted, or ambiguous: an ambiguous marker is found and located (both
+  /// poses put it at the same place) and is used in the map; only its
+  /// orientation is uncertain, by about half the angle between the poses.
+  /// Shown green with that uncertainty rather than as a rejection.
+  static bool _detected(MarkerObservation m) => m.accepted || m.rejection == MarkerRejection.ambiguous;
+
+  static String _reason(MarkerObservation m) => switch (m.rejection!) {
+    MarkerRejection.unknownId => 'not printed',
     MarkerRejection.tooSmall => 'too small',
     MarkerRejection.noPose => 'no pose',
     MarkerRejection.highReprojection => 'bad fit',
     MarkerRejection.steepView => 'too steep',
-    MarkerRejection.ambiguous => 'ambiguous',
+    MarkerRejection.ambiguous => 'angle ±${((m.ambiguityDeg ?? 0) / 2).round()}°',
   };
 
   Widget _status() {
@@ -239,7 +253,7 @@ class _OutlinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final m in markers) {
-      final color = m.accepted ? Colors.greenAccent : Colors.orangeAccent;
+      final color = _MarkerOverlayState._detected(m) ? Colors.greenAccent : Colors.orangeAccent;
       final ps = [for (final c in m.corners) mapping.map(c, size)];
       final path = Path()..addPolygon(ps, true);
       canvas.drawPath(

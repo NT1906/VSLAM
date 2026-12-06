@@ -42,6 +42,37 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
   });
 
+  test('session: Start is refused while ARKit tracking is limited, and tracking is restarted', () async {
+    final calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return {'checkAvailability': 'supported', 'hasCameraPermission': true, 'resetTracking': true}[call.method];
+    });
+    final imuService = FakeImu().service();
+    final slam = SlamService();
+    await slam.initialize();
+    final session = SessionController(imu: imuService, slam: slam);
+
+    // Device loop2 (2026-12-06): stuck relocalizing for a whole recording.
+    slam.handlePose(const ArPose(state: ArTrackingState.limited, reason: 'Relocalizing'));
+    session.start();
+    await pumpEventQueue();
+    expect(session.isRunning, isFalse);
+    expect(slam.isRecording, isFalse);
+    expect(calls, contains('resetTracking'));
+    expect(session.lastError, contains('Relocalizing'));
+
+    // Tracking again: Start works.
+    slam.handlePose(
+      ArPose(state: ArTrackingState.tracking, translation: Vector3(0, 0, 0), rotation: Quaternion.identity()),
+    );
+    session.start();
+    expect(session.isRunning, isTrue);
+    expect(session.lastError, isNull);
+    session.stop();
+    session.dispose();
+  });
+
   test('session: start records AR poses and IMU samples, stop ends both', () async {
     mockAr({'checkAvailability': 'supported', 'hasCameraPermission': true});
     final imu = FakeImu();

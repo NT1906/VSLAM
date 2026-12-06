@@ -1,0 +1,323 @@
+run,session,label,metric,trajectory,value,unit,n
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,path_length,optimized,12.835563494607044,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap,optimized,0.12033121292143287,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap_horizontal,optimized,0.12031342710619913,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,drift_per_metre,optimized,0.9374829003182518,%,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,path_length,arkit,12.64681411642048,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap,arkit,0.11588462749056302,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap_horizontal,arkit,0.11579088465917736,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,drift_per_metre,arkit,0.9028402028415254,%,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,path_length,imu,190.78274023612371,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap,imu,187.53503679224463,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,endpoint_gap_horizontal,imu,187.5198421425062,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,drift_per_metre,imu,1461.0580740848568,%,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,loop_closures,optimized,0,count,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,marker_gap_longest,frames,4.601715,s,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,marker_gap_longest_distance,frames,3.1660973827946144,m,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,marker_gaps_over_1s,frames,7,count,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,detections_rejected,frames,314,count,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,detection_rate,frames,57.08333333333333,%,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,detect_ms_mean,frames,4.711375000000006,ms,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,detect_ms_max,frames,12.528,ms,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,optimization_time,optimized,174.55599999999998,ms,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,iterations,optimized,24,count,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,final_cost,optimized,275.035765231681,,1
+2026-12-06T17:33:39.914640,2026-12-06_17-32-21_loop1,mapping,gated,optimized,5,count,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,path_length,optimized,15.920335911915394,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap,optimized,0.01958021203429609,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap_horizontal,optimized,0.007226909486288447,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,drift_per_metre,optimized,0.12298868656183003,%,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,path_length,arkit,15.907065101018931,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap,arkit,0.022988728476113496,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap_horizontal,arkit,0.01988297851285934,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,drift_per_metre,arkit,0.14439851397172998,%,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,path_length,imu,448.0061036531458,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap,imu,419.02778463229936,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,endpoint_gap_horizontal,imu,418.9251259494285,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,drift_per_metre,imu,2632.028538535313,%,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,loop_closures,optimized,4,count,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,loop_closure_residual_mean,optimized,0.057218427019438564,m,4
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,loop_closure_residual_max,optimized,0.11594821697045866,m,4
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,marker_gap_longest,frames,2.801026,s,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,marker_gap_longest_distance,frames,2.139317606631955,m,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,marker_gaps_over_1s,frames,4,count,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,detections_rejected,frames,117,count,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,detection_rate,frames,81.71846435100548,%,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,detect_ms_mean,frames,4.68795063985375,ms,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,detect_ms_max,frames,12.323,ms,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,optimization_time,optimized,225.491,ms,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,iterations,optimized,11,count,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,final_cost,optimized,158.7857056476657,,1
+2026-12-06T18:09:40.914413,2026-12-06_17-53-46_loop3,mapping,gated,optimized,8,count,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,path_length,optimized,15.907065101018743,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap,optimized,0.02298872847615108,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap_horizontal,optimized,0.019882978512892422,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,drift_per_metre,optimized,0.1445189815353104,%,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,path_length,arkit,15.907065101018931,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap,arkit,0.022988728476113496,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap_horizontal,arkit,0.01988297851285934,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,drift_per_metre,arkit,0.14451898153507411,%,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,path_length,imu,448.0061036531458,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap,imu,419.02778463229936,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,endpoint_gap_horizontal,imu,418.9251259494285,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,drift_per_metre,imu,2634.2243649047705,%,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,loop_closures,optimized,0,count,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,marker_gap_longest,frames,2.801026,s,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,marker_gap_longest_distance,frames,2.139317606631955,m,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,marker_gaps_over_1s,frames,4,count,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,detections_rejected,frames,117,count,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,detection_rate,frames,81.71846435100548,%,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,detect_ms_mean,frames,4.845259597806212,ms,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,detect_ms_max,frames,12.852,ms,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,optimization_time,optimized,19.644,ms,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,iterations,optimized,7,count,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,final_cost,optimized,7.345541963466918e-25,,1
+2026-12-06T18:16:24.809721,2026-12-06_17-53-46_loop3,mapping · markers off,gated,optimized,0,count,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,path_length,optimized,15.093128810968661,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap,optimized,0.019520845934977552,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap_horizontal,optimized,0.015658668588763743,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,drift_per_metre,optimized,0.12933597916948225,%,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,path_length,arkit,15.053645203255227,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap,arkit,0.022988728476124414,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap_horizontal,arkit,0.019882978512867966,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,drift_per_metre,arkit,0.1523125440989927,%,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,path_length,imu,447.9231846995036,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap,imu,419.00879747784154,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,endpoint_gap_horizontal,imu,418.9062416860615,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,drift_per_metre,imu,2776.1559761772814,%,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,loop_closures,optimized,2,count,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,loop_closure_residual_mean,optimized,0.0443625584257584,m,2
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,loop_closure_residual_max,optimized,0.05773087732085061,m,2
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,marker_gap_longest,frames,2.801026,s,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,marker_gap_longest_distance,frames,2.139317606631955,m,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,marker_gaps_over_1s,frames,4,count,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,detections_rejected,frames,117,count,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,detection_rate,frames,81.71846435100548,%,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,detect_ms_mean,frames,4.845259597806212,ms,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,detect_ms_max,frames,12.852,ms,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,optimization_time,optimized,60.023,ms,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,iterations,optimized,11,count,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,final_cost,optimized,85.71363290225493,,1
+2026-12-06T18:16:40.667792,2026-12-06_17-53-46_loop3,mapping · markers 0+2+4+6+8,gated,optimized,2,count,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,path_length,optimized,10.68500711570656,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap,optimized,2.3993983963990724,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap_horizontal,optimized,2.2588123968765417,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,drift_per_metre,optimized,22.455749167186298,%,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,path_length,arkit,10.47539627567843,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap,arkit,2.2754070963235575,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap_horizontal,arkit,2.1376653123145983,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,drift_per_metre,arkit,21.295325980445952,%,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,path_length,imu,115.28349269427933,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap,imu,114.21842002396612,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,endpoint_gap_horizontal,imu,114.20608384781046,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,drift_per_metre,imu,1068.9597001397344,%,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,loop_closures,optimized,0,count,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,marker_gap_longest,frames,2.701017,s,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,marker_gap_longest_distance,frames,0.5824734422278037,m,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,marker_gaps_over_1s,frames,3,count,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,detections_rejected,frames,125,count,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,detection_rate,frames,76.27551020408163,%,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,detect_ms_mean,frames,4.588313775510203,ms,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,detect_ms_max,frames,10.175,ms,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,optimization_time,optimized,75.729,ms,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,iterations,optimized,14,count,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,final_cost,optimized,153.89694049155622,,1
+2026-12-06T18:14:44.233100,2026-12-06_18-11-01_repeat1,mapping,gated,optimized,5,count,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,path_length,optimized,10.742733896029845,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap,optimized,2.4013438806070537,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap_horizontal,optimized,2.2349957246650427,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,drift_per_metre,optimized,22.353191504580693,%,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,path_length,arkit,10.47539627567843,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap,arkit,2.275407096323558,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap_horizontal,arkit,2.1376653123145988,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,drift_per_metre,arkit,21.180894159209064,%,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,path_length,imu,115.28349269427929,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap,imu,114.21842002396613,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,endpoint_gap_horizontal,imu,114.20608384781046,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,drift_per_metre,imu,1063.2155755638462,%,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,loop_closures,optimized,0,count,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,time_to_first_fix,optimized,0.0,s,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,time_to_first_fix_after_tracking,optimized,0.0,s,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,shift_at_first_fix,arkit,0.011965556645982797,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,marker_gap_longest,frames,2.701017,s,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,marker_gap_longest_distance,frames,0.5824734422278037,m,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,marker_gaps_over_1s,frames,3,count,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,detections_rejected,frames,125,count,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,detection_rate,frames,76.27551020408163,%,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,detect_ms_mean,frames,4.588313775510203,ms,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,detect_ms_max,frames,10.175,ms,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,optimization_time,optimized,15.231,ms,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,iterations,optimized,11,count,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,final_cost,optimized,189.0686824209994,,1
+2026-12-06T18:14:57.874329,2026-12-06_18-11-01_repeat1,relocalization,gated,optimized,5,count,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,path_length,optimized,10.475396275678428,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap,optimized,2.275407096323556,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap_horizontal,optimized,2.1376653123145988,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,drift_per_metre,optimized,21.721441713919237,%,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,path_length,arkit,10.47539627567843,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap,arkit,2.275407096323558,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap_horizontal,arkit,2.1376653123145988,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,drift_per_metre,arkit,21.721441713919255,%,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,path_length,imu,115.28349269427929,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap,imu,114.21842002396613,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,endpoint_gap_horizontal,imu,114.20608384781046,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,drift_per_metre,imu,1090.3493960334106,%,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,loop_closures,optimized,0,count,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,time_to_first_fix,optimized,0.0,s,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,time_to_first_fix_after_tracking,optimized,0.0,s,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,shift_at_first_fix,arkit,1.808164448713604e-15,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,marker_gap_longest,frames,2.701017,s,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,marker_gap_longest_distance,frames,0.5824734422278037,m,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,marker_gaps_over_1s,frames,3,count,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,detections_rejected,frames,125,count,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,detection_rate,frames,76.27551020408163,%,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,detect_ms_mean,frames,4.588313775510203,ms,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,detect_ms_max,frames,10.175,ms,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,optimization_time,optimized,18.278,ms,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,iterations,optimized,9,count,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,final_cost,optimized,7.713378861548486e-25,,1
+2026-12-06T18:15:15.426291,2026-12-06_18-11-01_repeat1,relocalization · markers off,gated,optimized,0,count,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,path_length,optimized,12.779531777314915,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap,optimized,0.022356401972568853,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap_horizontal,optimized,0.022243047118070874,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,drift_per_metre,optimized,0.1749391320600176,%,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,path_length,arkit,12.782430438644528,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap,arkit,0.01806914045420695,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap_horizontal,arkit,0.017888112524815012,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,drift_per_metre,arkit,0.14139125571315278,%,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,path_length,imu,43.119273733201496,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap,imu,29.043315641623813,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,endpoint_gap_horizontal,imu,28.941647690759023,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,drift_per_metre,imu,227.26431725126983,%,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,loop_closures,optimized,4,count,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,loop_closure_residual_mean,optimized,0.04030248813096236,m,4
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,loop_closure_residual_max,optimized,0.07114696522380824,m,4
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,marker_gap_longest,frames,9.00338,s,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,marker_gap_longest_distance,frames,1.6380205060712212,m,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,marker_gaps_over_1s,frames,4,count,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,detections_rejected,frames,96,count,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,detection_rate,frames,59.58429561200924,%,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,detect_ms_mean,frames,5.165648960739038,ms,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,detect_ms_max,frames,13.109,ms,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,optimization_time,optimized,159.71400000000003,ms,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,iterations,optimized,10,count,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,final_cost,optimized,128.5314809417457,,1
+2026-12-06T18:23:39.595859,2026-12-06_18-18-16_loss1,mapping,gated,optimized,6,count,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,path_length,optimized,12.78243043864441,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap,optimized,0.01806914045421981,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap_horizontal,optimized,0.017888112524826208,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,drift_per_metre,optimized,0.14135919253346674,%,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,path_length,arkit,12.782430438644528,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap,arkit,0.01806914045420695,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap_horizontal,arkit,0.017888112524815012,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,drift_per_metre,arkit,0.14135919253336615,%,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,path_length,imu,43.119273733201496,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap,imu,29.043315641623813,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,endpoint_gap_horizontal,imu,28.941647690759023,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,drift_per_metre,imu,227.2127807073276,%,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,loop_closures,optimized,0,count,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,marker_gap_longest,frames,9.00338,s,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,marker_gap_longest_distance,frames,1.6380205060712212,m,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,marker_gaps_over_1s,frames,4,count,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,detections_rejected,frames,96,count,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,detection_rate,frames,59.58429561200924,%,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,detect_ms_mean,frames,5.165648960739038,ms,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,detect_ms_max,frames,13.109,ms,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,optimization_time,optimized,16.043,ms,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,iterations,optimized,8,count,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,final_cost,optimized,3.1381405100412736e-25,,1
+2026-12-06T18:23:47.122446,2026-12-06_18-18-16_loss1,mapping · markers off,gated,optimized,0,count,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,path_length,optimized,12.487946845690072,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap,optimized,0.023914353028156147,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap_horizontal,optimized,0.017352589185632903,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,drift_per_metre,optimized,0.19149947804598189,%,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,path_length,arkit,12.402226682511083,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap,arkit,0.012604383505168267,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap_horizontal,arkit,0.012553586734733165,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,drift_per_metre,arkit,0.10093239233732308,%,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,path_length,imu,42.2642237979621,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap,imu,36.63403317985007,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,endpoint_gap_horizontal,imu,36.59523713682841,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,drift_per_metre,imu,293.3551338144386,%,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,loop_closures,optimized,3,count,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,loop_closure_residual_mean,optimized,0.02670612307897301,m,3
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,loop_closure_residual_max,optimized,0.03770451554384047,m,3
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,marker_gap_longest,frames,1.70064,s,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,marker_gap_longest_distance,frames,1.6818362512339646,m,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,marker_gaps_over_1s,frames,2,count,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,detections_rejected,frames,58,count,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,detection_rate,frames,76.22950819672131,%,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,detect_ms_mean,frames,4.830840163934431,ms,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,detect_ms_max,frames,10.93,ms,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,optimization_time,optimized,76.209,ms,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,iterations,optimized,12,count,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,final_cost,optimized,158.08261367900988,,1
+2026-12-06T18:26:10.247241,2026-12-06_18-25-07_hard1,mapping,gated,optimized,8,count,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,path_length,optimized,12.402226682510996,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap,optimized,0.01260438350518153,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap_horizontal,optimized,0.012553586734745107,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,drift_per_metre,optimized,0.10163000425524883,%,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,path_length,arkit,12.402226682511083,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap,arkit,0.012604383505168267,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap_horizontal,arkit,0.012553586734733165,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,drift_per_metre,arkit,0.10163000425514189,%,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,path_length,imu,42.2642237979621,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap,imu,36.63403317985007,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,endpoint_gap_horizontal,imu,36.59523713682841,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,drift_per_metre,imu,295.38270923163793,%,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,loop_closures,optimized,0,count,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,marker_gap_longest,frames,1.70064,s,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,marker_gap_longest_distance,frames,1.6818362512339646,m,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,marker_gaps_over_1s,frames,2,count,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,detections_rejected,frames,58,count,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,detection_rate,frames,76.22950819672131,%,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,detect_ms_mean,frames,4.830840163934431,ms,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,detect_ms_max,frames,10.93,ms,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,optimization_time,optimized,7.951,ms,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,iterations,optimized,5,count,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,final_cost,optimized,1.1902320746321726e-25,,1
+2026-12-06T18:26:15.971348,2026-12-06_18-25-07_hard1,mapping · markers off,gated,optimized,0,count,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,path_length,optimized,6.261299366102299,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap,optimized,0.04094316023502305,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap_horizontal,optimized,0.04058018962802943,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,drift_per_metre,optimized,0.6539083637604513,%,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,path_length,arkit,6.133300625774304,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap,arkit,0.03953924351169215,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap_horizontal,arkit,0.03934086986940532,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,drift_per_metre,arkit,0.6314862331252115,%,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,path_length,imu,65.07045462203828,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap,imu,60.32703944966682,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,endpoint_gap_horizontal,imu,59.960998080756696,m,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,drift_per_metre,imu,963.490737661707,%,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,loop_closures,optimized,2,count,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,loop_closure_residual_mean,optimized,0.028850269829214834,m,2
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,loop_closure_residual_max,optimized,0.04986223758533964,m,2
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,detections_rejected,frames,26,count,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,detection_rate,frames,90.03436426116839,%,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,detect_ms_mean,frames,3.945865979381442,ms,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,detect_ms_max,frames,11.846,ms,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,optimization_time,optimized,57.167,ms,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,iterations,optimized,11,count,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,final_cost,optimized,135.54789138791583,,1
+2026-12-06T18:30:34.360954,2026-12-06_18-29-22_simple1,mapping,gated,optimized,3,count,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,path_length,optimized,6.1333006257742495,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap,optimized,0.03953924351170541,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap_horizontal,optimized,0.03934086986941813,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,drift_per_metre,optimized,0.644665016835272,%,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,path_length,arkit,6.133300625774304,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap,arkit,0.03953924351169215,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap_horizontal,arkit,0.03934086986940532,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,drift_per_metre,arkit,0.6446650168350558,%,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,path_length,imu,65.07045462203828,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap,imu,60.32703944966682,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,endpoint_gap_horizontal,imu,59.960998080756696,m,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,drift_per_metre,imu,983.5982797932935,%,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,loop_closures,optimized,0,count,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,detections_rejected,frames,26,count,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,detection_rate,frames,90.03436426116839,%,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,detect_ms_mean,frames,3.945865979381442,ms,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,detect_ms_max,frames,11.846,ms,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,optimization_time,optimized,9.704,ms,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,iterations,optimized,5,count,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,final_cost,optimized,1.240960425309857e-25,,1
+2026-12-06T18:30:39.742516,2026-12-06_18-29-22_simple1,mapping · markers off,gated,optimized,0,count,1

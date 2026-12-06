@@ -93,6 +93,18 @@ class SessionController extends ChangeNotifier {
 
   void start() {
     if (_running || _saving) return;
+    // ARKit stuck in a limited state (relocalizing after an interruption,
+    // or lost) records frames without a single pose; refuse and restart
+    // tracking instead. "Initializing" is fine: it becomes tracking within
+    // a second, during the still start.
+    if (slam.isReady &&
+        (slam.trackingState == ArTrackingState.limited || slam.trackingState == ArTrackingState.stopped)) {
+      _saveError = 'Camera tracking is limited (${slam.trackingReason ?? 'lost'}): restarting it. '
+          'Press Start again once the badge says SLAM tracking.';
+      slam.resetTracking();
+      notifyListeners();
+      return;
+    }
     _running = true;
     _startedAt = _clock();
     _stoppedAt = null;

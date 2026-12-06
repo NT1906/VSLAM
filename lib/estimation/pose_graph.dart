@@ -181,20 +181,19 @@ Iterable<(int, MarkerObservation)> usableDetections(GraphInput input, SlamConfig
 }
 
 /// Loop closures over the initial (odometry-only) poses [poses] and stored
-/// markers [markers]: each accepted re-sighting of a stored marker after at
-/// least [SlamConfig.loopMinGapS] unseen.
+/// markers [markers]: the first accepted detection of a stored marker in a
+/// re-sighting that began after at least [SlamConfig.loopMinGapS] unseen
+/// (see [LoopTracker]).
 List<LoopClosure> findLoopClosures(GraphInput input, List<Pose3> poses, Map<int, Pose3> markers, SlamConfig config) {
-  final lastSeen = <int, int>{};
+  final tracker = LoopTracker(config);
   final out = <LoopClosure>[];
   for (final kf in input.keyframes) {
-    for (final m in input.detections[kf.index] ?? const <MarkerObservation>[]) {
-      if (!config.keyframeMarkerStatuses.contains(m.statusCode)) continue;
-      final prev = lastSeen[m.id];
-      lastSeen[m.id] = kf.tUs;
-      final stored = markers[m.id];
-      if (prev == null || stored == null || !m.accepted) continue;
-      final gap = (kf.tUs - prev) / 1e6;
-      if (gap < config.loopMinGapS) continue;
+    final usable = [
+      for (final m in input.detections[kf.index] ?? const <MarkerObservation>[])
+        if (config.keyframeMarkerStatuses.contains(m.statusCode)) m,
+    ];
+    for (final (m, gap) in tracker.offer(kf.tUs, usable, markers.containsKey)) {
+      final stored = markers[m.id]!;
       final predicted = poses[kf.index] * m.cTm!;
       out.add(LoopClosure(
         markerId: m.id,
@@ -205,6 +204,46 @@ List<LoopClosure> findLoopClosures(GraphInput input, List<Pose3> poses, Map<int,
     }
   }
   return out;
+}
+
+/// Finds loop closures in a stream of keyframe detections.
+///
+/// A marker unseen for at least [SlamConfig.loopMinGapS] starts a
+/// re-sighting. The loop closes at the first **accepted** detection of that
+/// re-sighting, however many ambiguous ones came first: coming back to a
+/// marker, the first views are often oblique or head-on and ambiguous, and
+/// counting those as "seen" restarted the gap clock, so the accepted
+/// detection a few seconds later no longer looked like a return (device
+/// recording loop1, 2026-12-06: markers 1 and 2 seen again after 30 s,
+/// ambiguous for 2.7 s, then accepted, and no loop closure).
+class LoopTracker {
+  LoopTracker(this.config);
+
+  final SlamConfig config;
+  final Map<int, int> _lastSeenUs = {};
+  final Map<int, double> _open = {};
+
+  /// Updates the tracker with the usable detections of one keyframe at
+  /// [tUs]; returns the detections that close a loop, each with the gap
+  /// in seconds. [stored] says whether a marker is already placed.
+  List<(MarkerObservation, double)> offer(int tUs, List<MarkerObservation> usable, bool Function(int id) stored) {
+    final out = <(MarkerObservation, double)>[];
+    for (final m in usable) {
+      final prev = _lastSeenUs[m.id];
+      if (prev != null && (tUs - prev) / 1e6 >= config.loopMinGapS && stored(m.id)) {
+        _open[m.id] = (tUs - prev) / 1e6;
+      }
+      final gap = _open[m.id];
+      if (gap != null && m.accepted && stored(m.id)) {
+        out.add((m, gap));
+        _open.remove(m.id);
+      }
+    }
+    for (final m in usable) {
+      _lastSeenUs[m.id] = tUs;
+    }
+    return out;
+  }
 }
 
 /// Incremental mode (spec WP5), mapping: keyframes are added one at a time.
@@ -240,7 +279,7 @@ class IncrementalMapper {
   final List<LoopClosure> loopClosures = [];
   final List<Factor> _factors = [];
   final Map<int, List<MarkerFactor Function()>> _pending = {};
-  final Map<int, int> _lastSeenUs = {};
+  late final LoopTracker _loops = LoopTracker(config);
 
   /// Re-optimizations so far, their LM iterations and time.
   int solves = 0;
@@ -268,12 +307,8 @@ class IncrementalMapper {
     final usable = [for (final m in detections) if (config.keyframeMarkerStatuses.contains(m.statusCode)) m];
 
     MarkerObservation? reset;
-    for (final m in usable) {
-      final prev = _lastSeenUs[m.id];
-      final stored = markers[m.id];
-      if (prev == null || stored == null || !m.accepted) continue;
-      final gap = (kf.tUs - prev) / 1e6;
-      if (gap < config.loopMinGapS) continue;
+    for (final (m, gap) in _loops.offer(kf.tUs, usable, markers.containsKey)) {
+      final stored = markers[m.id]!;
       loopClosures.add(LoopClosure(
         markerId: m.id,
         keyframe: kf.index,
@@ -281,9 +316,6 @@ class IncrementalMapper {
         residualM: ((x * m.cTm!).translation - stored.translation).length,
       ));
       if (reset == null || m.distanceM! < reset.distanceM!) reset = m;
-    }
-    for (final m in usable) {
-      _lastSeenUs[m.id] = kf.tUs;
     }
     if (reset != null) x = markers[reset.id]! * reset.cTm!.inverse();
     poses.add(x);
