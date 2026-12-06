@@ -10,6 +10,12 @@ Development continues on the `iphone-slam` branch, iPhone only, following
 `docs/PROGRESS.md`; the design in `docs/DESIGN.md`; the handover and plan for
 the remaining work in `docs/HANDOFF.md`.
 
+## Team
+
+- Sriram Abbaraju
+- Nisarg Trivedi
+- Yashvi Doshi
+
 ## Status
 
 | Area | Status |
