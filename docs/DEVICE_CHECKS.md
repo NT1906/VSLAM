@@ -435,8 +435,8 @@ surveyed room for the checkpoint errors).
 
 ### 8.1 Checkpoints, results and export (during an experiment)
 
-1. Before recording, copy the room's `ground_truth/<room>.json` to the
-   phone (EXPERIMENTS.md, room survey).
+1. Before recording, enter the room survey on the phone (sessions list →
+   ruler icon; EXPERIMENTS.md, room survey).
 2. Record a closed loop, marking each tape cross with **Checkpoint**
    (EXPERIMENTS.md, marking checkpoints). Expected: "Checkpoint A marked",
    the button counts up.

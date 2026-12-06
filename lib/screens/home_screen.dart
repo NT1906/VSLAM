@@ -202,13 +202,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Text(
             '1. Allow camera access. Hold the phone upright and pan slowly until the badge says SLAM tracking '
             '(ARKit is tracking image features).\n'
-            '2. Tap the settings row above the tiles to set the label, experiment, marker size and notes.\n'
-            '3. Press Start. Camera frames, ARKit poses and the accelerometer/gyroscope are saved to a new '
-            'session folder.\n'
-            '4. The tiles show the camera tracking state, frame rate, AR pose count and IMU rates. '
-            'The heart-monitor icon opens the full diagnostics.\n'
-            '5. Press Stop. The folder icon lists saved sessions: open, rename, export or delete them. '
-            'Sessions are also visible in the Files app under VSLAM.',
+            '2. Once per phone: the grid icon calibrates the camera (print the board).\n'
+            '3. Once per room: folder icon → ruler icon (Room survey). Enter the tape-measured marker centres, '
+            'their walls and the floor checkpoints.\n'
+            '4. Tap the settings row to set the label, experiment, marker size and, for a repeat run, the map to '
+            'relocalize against.\n'
+            '5. Press Start, hold still about 5 s, then walk. Markers seen are outlined with their IDs. Over a '
+            'floor checkpoint, point the camera straight down and tap Checkpoint. The map icon shows the live map.\n'
+            '6. Press Stop. Folder icon → the session: IMU alignment, Optimize (mode, markers, survey to evaluate '
+            'against), then Map and Results. Save map makes the room map for repeat runs.\n'
+            '7. The heart icon shows diagnostics (rates, markers in view, timing). Sessions and results are also in '
+            'the Files app under VSLAM; Export and the share icons send them.',
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],

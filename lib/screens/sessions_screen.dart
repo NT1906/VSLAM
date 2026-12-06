@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../dataset/session_store.dart';
 import '../evaluation/session_metrics.dart';
 import 'session_detail_screen.dart';
+import 'survey_screen.dart';
 
 /// Saved recordings, newest first. Tap one to open it.
 class SessionsScreen extends StatefulWidget {
@@ -39,6 +40,14 @@ class _SessionsScreenState extends State<SessionsScreen> {
       appBar: AppBar(
         title: const Text('Sessions'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.straighten),
+            tooltip: 'Room survey',
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => SurveyScreen(root: widget.store.root)),
+            ),
+          ),
           Builder(
             builder: (context) => IconButton(
               icon: const Icon(Icons.table_chart_outlined),

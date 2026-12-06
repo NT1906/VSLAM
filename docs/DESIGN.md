@@ -776,7 +776,10 @@ Per trajectory (optimized, ARKit only, IMU only):
   that see a surveyed marker, the reference being the survey pose · PnP
   (`wTm · cTm⁻¹`); skipped when the camera points nearly straight up or down.
 
-Per run: marker position and orientation error against the survey;
+Per run: marker-loss stretches (`markerGaps`: from one frame with an
+accepted marker to the next, or the recording's ends; at least 1 s;
+duration and ARKit distance walked); rejected detections; marker position
+and orientation error against the survey;
 loop-closure count and residuals; time to first fix (from the first frame
 and from ARKit tracking) and the shift at the fix; detection rate (frames
 with an accepted marker / frames with an image) and detection time per
@@ -789,7 +792,14 @@ one block appended per run, so runs with other settings can be compared).
 The run label (`OptimizationRun.label`) says the settings, e.g.
 `mapping · markers 0+2+4 · gyro off` (no commas: it is a CSV field).
 
-### 11.5 Marker subset, results screen, export
+### 11.5 Room survey screen (`lib/screens/survey_screen.dart`)
+
+Sessions list → ruler icon. Markers are entered as centre + wall (the four
+walls of a rectangular room give facing 0°, 90°, 180°, 270°), checkpoints
+as x, y; decimal commas accepted. `checkSurvey` blocks impossible values
+and warns about doubtful ones; saving writes `ground_truth/<room>.json`.
+
+### 11.6 Marker subset, results screen, export
 
 Processing screen: chips of the accepted marker IDs (tap to leave one out;
 at least one stays) → `markerIds`, which filters the detections before

@@ -158,6 +158,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
       ),
       if (fix != null) ('First fix', '${fmtNum(fix['from_first_frame_s'] as num?, ' s')} after the first frame'),
       if (m['shift_at_fix_m'] case final num s) ('Shift at first fix', fmtCm(s)),
+      if ((m['marker_gaps'] as List?)?.cast<Map<String, dynamic>>() case final gaps? when gaps.isNotEmpty)
+        (
+          'Without markers',
+          'longest ${fmtNum(gaps.first['duration_s'] as num, ' s')} over ${fmtNum(gaps.first['distance_m'] as num, ' m', 2)}; '
+              '${gaps.length} stretch${gaps.length == 1 ? '' : 'es'} of 1 s or more',
+        ),
+      if (m['detections_rejected'] case final num r) ('Rejected detections', '${r.toInt()}'),
       if (rate != null)
         ('Detection', '${fmtNum(rate * 100, ' %')} of frames with a marker, ${fmtNum(m['detect_ms_mean'] as num?, ' ms')} per frame'),
       ('Optimization', '${fmtNum(m['optimization_ms'] as num, ' ms', 0)}, ${m['iterations']} iterations, ${m['gated']} gated'),

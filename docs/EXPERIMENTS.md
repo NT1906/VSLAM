@@ -52,10 +52,16 @@ measure (at least 5 m) and masking tape; about 30 minutes for 6–10 markers.
    A few millimetres is good enough (anchoring priors are 5 mm).
 3. **Checkpoints.** Put 3–5 tape crosses on the floor along the paths you
    will walk, name them (A, B, …) and measure x, y of each.
-4. **File.** Write `<room>.json` like the example below and copy it to the
-   phone into `VSLAM/ground_truth/` (Files app, or Finder → the phone →
-   Files → VSLAM). The session screen's Optimize then offers
-   "Anchoring: <room>".
+4. **Enter it on the phone:** folder icon → ruler icon (**Room survey**).
+   Room name, the frame sentence, the printed marker side in cm, then
+   **Add marker** for each (ID, x, y, z of the centre, which wall) and
+   **Add checkpoint** for each cross (name, x, y). **Save**. The screen
+   refuses impossible values (duplicate IDs, negative x/y, missing height,
+   side not in cm) and warns about doubtful ones (a marker on the y = 0 wall
+   with y ≠ 0, fewer than 6 markers or 3 checkpoints). It writes
+   `VSLAM/ground_truth/<room>.json`, the file below; it can also be written
+   by hand and copied in with Finder. Optimize then offers Anchoring and
+   "Evaluate against ground truth" for that room.
 
 ```json
 {
@@ -96,6 +102,15 @@ cross.
    end also gives the closed-loop drift.
 4. Afterwards: Optimize → "Evaluate against ground truth": the room →
    Process → **Results**.
+
+## Marker-loss path (WP8 measure)
+
+Walk a stretch facing away from every marker (e.g. along the middle of
+the room looking at a blank wall) for at least 5–10 s, then turn back to
+the markers. Results → "Without markers" gives the longest stretch with no
+accepted marker (seconds and metres walked) and how many stretches lasted
+1 s or more; a checkpoint marked at the end of the stretch gives the error
+accumulated there.
 
 ## Sparse vs dense markers (WP8)
 

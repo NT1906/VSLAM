@@ -31,7 +31,7 @@ handout `docs/IE415_handout.pdf`.
 | WP8 evaluation, export | done | pass | checkpoint marking and CSV share on the phone pending (with the experiments) |
 
 Last full check (WP8, 2026-12-05): `flutter analyze` no issues,
-`flutter test` 141 pass, `flutter build ios --debug --no-codesign` and
+`flutter test` 144 pass, `flutter build ios --debug --no-codesign` and
 `--release --no-codesign` pass.
 
 **Phone change:** WP1–WP3 device results come from the original iPhone 15

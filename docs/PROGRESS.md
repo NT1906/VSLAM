@@ -704,6 +704,16 @@ Checks (2026-12-05):
 - `flutter build ios --debug --no-codesign` and `--release --no-codesign`:
   pass.
 
+Requirement review against the handout (2026-12-06) added:
+- Room survey screen (sessions list → ruler icon) so the survey is typed
+  on the phone with checks, instead of a hand-written JSON file.
+- Marker-loss measure for experiment 2: stretches without an accepted
+  marker (duration, distance walked), plus rejected-detection count; on
+  the Results screen and in the CSV.
+- In-app help describes the whole workflow (calibrate, survey, record,
+  checkpoints, Optimize, Map, Results).
+- Tests: 144 pass (gap and survey checks by hand, survey screen).
+
 Device check (`DEVICE_CHECKS.md` WP8): not run yet; done with the
 experiments, since it needs the surveyed room.
 

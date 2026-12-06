@@ -134,3 +134,46 @@ double headingDifference(double a, double b) => wrapAngle(a - b);
 
 /// Angle between two rotations, degrees.
 double rotationErrorDeg(Matrix3 a, Matrix3 b) => rotationAngle(a.transposed() * b) * 180 / math.pi;
+
+/// A stretch of a recording with no accepted marker in view (the handout's
+/// marker-loss path): from the last frame with a marker to the next one (or
+/// the start / end of the recording).
+class MarkerGap {
+  const MarkerGap({required this.startUs, required this.endUs, required this.distanceM});
+
+  final int startUs;
+  final int endUs;
+
+  /// Distance walked meanwhile (ARKit positions), metres.
+  final double distanceM;
+
+  double get durationS => (endUs - startUs) / 1e6;
+
+  Map<String, dynamic> toJson() => {'start_us': startUs, 'end_us': endUs, 'duration_s': durationS, 'distance_m': distanceM};
+}
+
+/// The stretches without an accepted marker, at least [minS] seconds long,
+/// longest first. [frames] are (time, position) of every tracked frame in
+/// time order; [markerTimes] the frame times with an accepted marker.
+List<MarkerGap> markerGaps(List<(int, Vector3)> frames, Set<int> markerTimes, {double minS = 1.0}) {
+  final gaps = <MarkerGap>[];
+  if (frames.isEmpty) return gaps;
+  var start = 0;
+  for (var i = 0; i <= frames.length; i++) {
+    final end = i == frames.length;
+    if (!end && !markerTimes.contains(frames[i].$1)) continue;
+    // Frames start..i are a stretch bounded by marker frames (or the ends).
+    final last = end ? frames.length - 1 : i;
+    if (last > start) {
+      var d = 0.0;
+      for (var j = start + 1; j <= last; j++) {
+        d += (frames[j].$2 - frames[j - 1].$2).length;
+      }
+      final g = MarkerGap(startUs: frames[start].$1, endUs: frames[last].$1, distanceM: d);
+      if (g.durationS >= minS) gaps.add(g);
+    }
+    start = i;
+  }
+  gaps.sort((a, b) => b.durationS.compareTo(a.durationS));
+  return gaps;
+}

@@ -111,6 +111,7 @@ class RunMetrics {
     required this.finalCost,
     required this.gated,
     required this.checkpointVisits,
+    this.markerGaps = const [],
   });
 
   /// Run id: when it was evaluated (ISO 8601).
@@ -143,6 +144,9 @@ class RunMetrics {
   final int gated;
   final int checkpointVisits;
 
+  /// Stretches of at least 1 s with no accepted marker, longest first.
+  final List<MarkerGap> markerGaps;
+
   TrajectoryMetrics? trajectory(String name) {
     for (final t in trajectories) {
       if (t.name == name) return t;
@@ -153,6 +157,12 @@ class RunMetrics {
   ErrorStats? get markerPositionStats => ErrorStats.of(markerErrors.map((m) => m.positionM));
   ErrorStats? get markerOrientationStats => ErrorStats.of(markerErrors.map((m) => m.orientationDeg));
   ErrorStats? get loopStats => ErrorStats.of(loopResidualsM);
+
+  /// Detections rejected by the rules (all reasons), from `detections.json`.
+  int? get rejectedDetections {
+    final r = detection?['rejected_by_reason'];
+    return r is Map ? r.values.fold<int>(0, (s, v) => s + (v as num).toInt()) : null;
+  }
 
   double? get detectionRate {
     final d = detection;
@@ -169,6 +179,8 @@ class RunMetrics {
         'ground_truth': groundTruth,
         'alignment': alignment,
         'checkpoint_visits': checkpointVisits,
+        'marker_gaps': [for (final g in markerGaps) g.toJson()],
+        'detections_rejected': rejectedDetections,
         'trajectories': [for (final t in trajectories) t.toJson()],
         'markers': [for (final m in markerErrors) m.toJson()],
         'marker_position_error_m': markerPositionStats?.toJson(),
@@ -235,6 +247,12 @@ class RunMetrics {
       add('time_to_first_fix_after_tracking', 'optimized', f.fromFirstTrackedS, 's');
     }
     add('shift_at_first_fix', 'arkit', shiftAtFixM, 'm');
+    if (markerGaps.isNotEmpty) {
+      add('marker_gap_longest', 'frames', markerGaps.first.durationS, 's');
+      add('marker_gap_longest_distance', 'frames', markerGaps.first.distanceM, 'm');
+      add('marker_gaps_over_1s', 'frames', markerGaps.length, 'count');
+    }
+    add('detections_rejected', 'frames', rejectedDetections, 'count');
     add('detection_rate', 'frames', detectionRate == null ? null : detectionRate! * 100, '%');
     add('detect_ms_mean', 'frames', detection?['detect_ms_mean'] as num?, 'ms');
     add('detect_ms_max', 'frames', detection?['detect_ms_max'] as num?, 'ms');
@@ -374,6 +392,10 @@ RunMetrics evaluateRun(
     finalCost: r.finalCost,
     gated: r.gated.length,
     checkpointVisits: data.checkpoints.length,
+    markerGaps: markerGaps(
+      [for (final (t, p) in frames) (t, p.translation)],
+      {for (final (t, m) in detections) if (m.accepted) t},
+    ),
   );
 }
 

@@ -20,6 +20,7 @@ import 'package:vslam/evaluation/metrics.dart';
 import 'package:vslam/evaluation/session_metrics.dart';
 import 'package:vslam/main.dart';
 import 'package:vslam/screens/results_screen.dart';
+import 'package:vslam/screens/survey_screen.dart';
 import 'package:vslam/slam/slam_service.dart';
 
 import 'live_mapping_test.dart' show frameAt;
@@ -134,6 +135,48 @@ void main() {
       expect(rotationErrorDeg(rotZ(0.1), rotZ(0.3)), closeTo(0.2 / deg, 1e-9));
     });
 
+    test('marker gaps: stretches without an accepted marker, with the distance walked', () {
+      // Frames every 0.5 s along x, 0.1 m apart; markers at 0, 1.0 and 3.0 s.
+      final frames = [for (var i = 0; i <= 8; i++) (i * 500000, Vector3(0.1 * i, 0, 0))];
+      final gaps = markerGaps(frames, {0, 1000000, 3000000});
+      // 0→1 s, 1→3 s and 3→4 s (the end); 1 s counts. Longest first.
+      expect([for (final g in gaps) g.durationS], [closeTo(2, 1e-12), closeTo(1, 1e-12), closeTo(1, 1e-12)]);
+      expect(gaps.first.distanceM, closeTo(0.4, 1e-12));
+      expect(gaps.first.startUs, 1000000);
+      expect(markerGaps(frames, {0, 1000000, 3000000}, minS: 1.5), hasLength(1));
+      expect(markerGaps(frames, {for (final f in frames) f.$1}), isEmpty);
+      final none = markerGaps(frames, {});
+      expect(none.single.durationS, closeTo(4, 1e-12));
+      expect(none.single.distanceM, closeTo(0.8, 1e-12));
+    });
+
+    test('survey check: blocks bad input, warns on doubtful input', () {
+      GroundTruthMarker wall(int id, double x, double y, double z, double f) => GroundTruthMarker.onWall(id, Vector3(x, y, z), f);
+      final good = GroundTruth(
+        room: 'lab',
+        frame: 'f',
+        markers: [for (var i = 0; i < 6; i++) wall(i, 0.5 + i, 0, 1.4, 90)],
+        checkpoints: [Checkpoint('A', Vector3(1, 1, 0)), Checkpoint('B', Vector3(2, 1, 0)), Checkpoint('C', Vector3(3, 1, 0))],
+        markerSideM: 0.142,
+      );
+      final ok = checkSurvey(good);
+      expect(ok.errors, isEmpty);
+      expect(ok.warnings, isEmpty);
+      final bad = checkSurvey(GroundTruth(
+        room: ' ',
+        frame: 'f',
+        markers: [wall(3, 1, 0, 1.4, 90), wall(3, 2, 0, 0, 90), wall(60, -1, 0.4, 1.4, 90)],
+        checkpoints: [Checkpoint('A', Vector3.zero())],
+        markerSideM: 14.2,
+      ));
+      expect(bad.errors.join('\n'), allOf(contains('name'), contains('listed twice'), contains('0–49'), contains('height'),
+          contains('not negative'), contains('Marker side')));
+      expect(bad.warnings.join('\n'), allOf(contains('6–10'), contains('y = 0.4 m'), contains('checkpoint')));
+      expect(parseMeasure('1,25'), 1.25);
+      expect(parseMeasure(' 0.5 '), 0.5);
+      expect(parseMeasure('abc'), isNull);
+    });
+
     test('metrics CSV: parse, group by run, combine sessions', () {
       const text = '$metricsCsvHeader\n'
           'r1,s,mapping,checkpoint_error_rms,optimized,0.03,m,6\n'
@@ -196,6 +239,9 @@ void main() {
     expect(runs.map((r) => r.label), [mapping.label, anchoring.label]);
     expect(runs.first['checkpoint_error_rms/optimized'], closeTo(opt.checkpointStats!.rms, 1e-9));
     expect(readLatestMetricsSync(dir)!['mode'], 'anchoring');
+    // The simulated walk loses the markers for a while (marker-loss metric).
+    expect(m.markerGaps, isNotEmpty);
+    expect(m.markerGaps.first.distanceM, greaterThan(0));
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('marker subset: only the chosen markers are factors; label and files say so', () async {
@@ -230,6 +276,8 @@ void main() {
     expect(find.text('Optimized'), findsOneWidget);
     expect(find.text('ARKit only'), findsOneWidget);
     expect(find.text('IMU only'), findsOneWidget);
+    expect(find.textContaining('Without markers'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('mapping · markers off'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('All runs of this session (2)'), findsOneWidget);
     expect(find.text('mapping · markers off'), findsOneWidget);
     expect(find.byTooltip('Share metrics'), findsOneWidget);
@@ -276,5 +324,52 @@ void main() {
     expect(File('${session.path}/${SessionFiles.checkpoints}').readAsStringSync(), '${SessionFiles.checkpointsHeader}\n$t,B\n');
     final data = (await tester.runAsync(() => SessionReader.read(session)))!;
     expect(data.checkpoints, [(t, 'B')]);
+  });
+
+  testWidgets('room survey screen: enter markers and checkpoints, save, reload', (tester) async {
+    await act(tester, () => tester.pumpWidget(MaterialApp(home: SurveyScreen(root: tmp))));
+    await tester.enterText(find.widgetWithText(TextField, 'Printed marker side (black square), cm'), '14,2');
+
+    Future<void> addMarker(int id, String x, String y, String z) async {
+      await tester.tap(find.text('Add marker'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Marker ID (printed under it)'), '$id');
+      await tester.enterText(find.widgetWithText(TextField, 'x of centre (m)'), x);
+      await tester.enterText(find.widgetWithText(TextField, 'y of centre (m)'), y);
+      await tester.enterText(find.widgetWithText(TextField, 'z: centre height above floor (m)'), z);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    await addMarker(4, '1.2', '0', '1.40');
+    await addMarker(1, '2.5', '0', '1.38');
+    expect(find.text('Markers (2)'), findsOneWidget);
+    expect(find.text('x 1.20  y 0.00  z 1.40 m · faces 90°'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add checkpoint'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add checkpoint'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'x of the tape cross (m)'), '1');
+    await tester.enterText(find.widgetWithText(TextField, 'y of the tape cross (m)'), '1.5');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checkpoint A'), findsOneWidget);
+
+    await act(tester, () => tester.tap(find.text('Save')));
+    final gt = GroundTruth.loadSync(GroundTruthStore(tmp).fileFor('lab'));
+    expect(gt.markers.map((m) => m.id), [1, 4]);
+    expect(gt.markerSideM, closeTo(0.142, 1e-12));
+    expect(gt.markers.last.wTm.translation.z, closeTo(1.4, 1e-12));
+    expect(gt.checkpoints.single.position.y, closeTo(1.5, 1e-12));
+    await tester.scrollUntilVisible(find.textContaining('Saved ground_truth/lab.json'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('6–10 markers'), findsOneWidget, reason: 'warning, not an error');
+
+    // Reopened: the saved survey is loaded.
+    await act(tester, () => tester.pumpWidget(MaterialApp(home: SurveyScreen(key: const ValueKey(2), root: tmp))));
+    expect(find.text('Markers (2)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Checkpoint A'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Checkpoint A'), findsOneWidget);
   });
 }
