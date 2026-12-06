@@ -3,12 +3,12 @@
 | File | What |
 | --- | --- |
 | `report.pdf`, `report.docx` | Technical report (handout deliverable 6) |
-| `slides.pptx` | Final presentation, 16 slides, speaker notes on some |
+| `slides.pptx` | Final presentation, 10 slides, with speaker notes |
 | `DEMO_VIDEO.md` | Shot list for the demonstration video |
 | `figures/` | Figures used by the report and the slides |
 | `content.js` | Report text: the single source of both `report.pdf` and `report.docx` |
 | `build.js`, `slides.js` | Generators |
-| `tools/` | Figure scripts (matplotlib) |
+| `tools/` | Figure scripts (matplotlib); `make_slide_figures.py` draws the slide figures from the recordings |
 
 The dataset (all eight device recordings, calibration, map, survey, README)
 is packaged outside the repository because of its size (342 MB; 60 MB for

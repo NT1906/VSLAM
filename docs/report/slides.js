@@ -1,258 +1,269 @@
-// Presentation deck: node slides.js  (needs the npm package "pptxgenjs";
-// APPLY_THEME=<path to apply_theme.js> optionally writes the theme colours).
+// Presentation deck (10 slides): node slides.js
+// Needs the npm package pptxgenjs. Figures: tools/make_slide_figures.py
+// (all drawn from the recordings; no screenshots).
+// APPLY_THEME=<path to apply_theme.js> optionally writes the theme colours.
 const path = require('path');
 const pptxgen = require('pptxgenjs');
 
 const DIR = __dirname;
 const fig = (f) => path.join(DIR, 'figures', f);
+const sfig = (f) => path.join(DIR, 'figures', 'slides', f);
 
+const HEX = {
+  ink: '101317', ink2: '1B2027', text: '14171C', muted: '6B7280', faint: 'A3AAB5', rule: 'DADDE2', mist: 'F3F4F6',
+  orange: 'FF5A1F', green: '2FD27A', white: 'FFFFFF', pale: 'C9CED6', darkrule: '2A313B',
+};
 const THEME = {
   name: 'VSLAM',
-  headFontFace: 'Georgia',
+  headFontFace: 'Arial',
   bodyFontFace: 'Arial',
   colors: {
-    dk1: '191919', lt1: 'FFFFFF', dk2: '1B2430', lt2: 'F2F4F7',
-    accent1: 'F47230', accent2: '257DE0', accent3: '00B894', accent4: '8A8A8A', accent5: 'F2A600', accent6: '6A4CE2',
-    hlink: '257DE0', folHlink: '6A4CE2',
+    dk1: HEX.text, lt1: HEX.white, dk2: HEX.ink, lt2: HEX.mist,
+    accent1: HEX.orange, accent2: HEX.green, accent3: '3A7BD5', accent4: HEX.faint, accent5: 'F2A600', accent6: '7A5AE0',
+    hlink: '3A7BD5', folHlink: '7A5AE0',
   },
 };
-const HEX = { ink: '191919', ink2: '555555', navy: '1B2430', light: 'F2F4F7', orange: 'F47230', blue: '257DE0', gray: '8A8A8A', white: 'FFFFFF', ice: 'C9D3E0' };
 
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_16x9'; // 10 × 5.625 in
-pres.title = 'Visual–Inertial SLAM with Fiducial Landmark Anchors on an iPhone';
+pres.title = 'Where am I? An iPhone that maps a room using wall markers';
 pres.author = 'Sriram Abbaraju, Nisarg Trivedi, Yashvi Doshi';
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 
-pres.defineSlideMaster({
-  title: 'DARK',
-  background: { color: HEX.navy },
-  objects: [
-    { placeholder: { options: { name: 'title', type: 'title', x: 0.6, y: 0.9, w: 8.8, h: 2.1, fontFace: THEME.headFontFace, fontSize: 34, bold: true, color: HEX.white, valign: 'bottom' }, text: '' } },
-    { placeholder: { options: { name: 'body', type: 'body', x: 0.6, y: 3.15, w: 8.8, h: 1.6, fontFace: THEME.bodyFontFace, fontSize: 16, color: HEX.ice, valign: 'top' }, text: '' } },
-  ],
-});
+pres.defineSlideMaster({ title: 'DARK', background: { color: HEX.ink }, objects: [] });
 pres.defineSlideMaster({
   title: 'CONTENT',
   background: { color: HEX.white },
   objects: [
-    { placeholder: { options: { name: 'title', type: 'title', x: 0.5, y: 0.3, w: 9.0, h: 0.75, fontFace: THEME.headFontFace, fontSize: 28, bold: true, color: HEX.navy, valign: 'middle', margin: 0 }, text: '' } },
+    { placeholder: { options: { name: 'title', type: 'title', x: 0.55, y: 0.62, w: 8.9, h: 0.62, fontFace: 'Arial', fontSize: 27, bold: true, color: HEX.text, valign: 'top', align: 'left', margin: 0 }, text: '' } },
+    { text: { text: 'IE415 · Visual–inertial SLAM on an iPhone', options: { x: 1.0, y: 5.2, w: 4, h: 0.25, fontFace: 'Arial', fontSize: 9, color: HEX.faint, margin: 0, valign: 'middle' } } },
   ],
-  slideNumber: { x: 9.2, y: 5.2, w: 0.5, h: 0.3, fontFace: THEME.bodyFontFace, fontSize: 10, color: HEX.gray, align: 'right' },
+  slideNumber: { x: 9.0, y: 5.2, w: 0.45, h: 0.25, fontFace: 'Arial', fontSize: 9, color: HEX.faint, align: 'right' },
 });
 
-let n = 0;
-const name = (s) => `${s}-${++n}`;
-function content(title, section) {
+let k = 0;
+const name = (s) => `${s}-${++k}`;
+const text = (s, t, o) => s.addText(t, { isTextBox: true, fontFace: 'Arial', color: HEX.text, fontSize: 14, valign: 'top', margin: 0, objectName: name('text'), ...o });
+const rule = (s, x, y, w, color = HEX.rule) => s.addShape(pres.shapes.LINE, { x, y, w, h: 0, line: { color, width: 0.75 }, objectName: name('rule') });
+const vrule = (s, x, y, h, color = HEX.rule) => s.addShape(pres.shapes.LINE, { x, y, w: 0, h, line: { color, width: 0.75 }, objectName: name('rule') });
+const kicker = (s, t, o = {}) => text(s, t.toUpperCase(), { x: 0.55, y: 0.32, w: 8.9, h: 0.25, fontSize: 10, bold: true, color: HEX.orange, charSpacing: 1.5, ...o });
+const img = (s, file, x, y, w, h, alt, o = {}) => s.addImage({ path: file, x, y, w, h, objectName: name('image'), altText: alt, ...o });
+// Slide index motif: the real ArUco pattern of one marker ID, like the sheets on our walls.
+const tag = (s, id) => img(s, sfig(`glyph_${id}.png`), 0.55, 5.18, 0.28, 0.28, `ArUco marker ${id}`);
+function content(kick, title, section, id) {
   const s = pres.addSlide({ masterName: 'CONTENT', sectionTitle: section });
+  kicker(s, kick);
   s.addText(title, { placeholder: 'title' });
+  tag(s, id);
   return s;
 }
-function text(s, t, o) {
-  s.addText(t, { isTextBox: true, fontFace: THEME.bodyFontFace, color: HEX.ink, fontSize: 14, valign: 'top', margin: 0, objectName: name('text'), ...o });
-}
-function bullets(s, items, o) {
-  s.addText(items.map((t, i) => ({ text: t, options: { bullet: { indent: 14 }, breakLine: i < items.length - 1, paraSpaceAfter: 6 } })),
-    { isTextBox: true, fontFace: THEME.bodyFontFace, color: HEX.ink, fontSize: 14, valign: 'top', margin: 0, objectName: name('list'), ...o });
-}
-function card(s, x, y, w, h, head, body, accent = HEX.blue) {
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: HEX.light }, line: { color: HEX.light }, objectName: name('card') });
-  s.addShape(pres.shapes.OVAL, { x: x + 0.2, y: y + 0.22, w: 0.22, h: 0.22, fill: { color: accent }, line: { color: accent }, objectName: name('dot') });
-  text(s, head, { x: x + 0.55, y: y + 0.15, w: w - 0.7, h: 0.4, fontSize: 15, bold: true, color: HEX.navy, valign: 'middle' });
-  text(s, body, { x: x + 0.2, y: y + 0.62, w: w - 0.4, h: h - 0.75, fontSize: 12, color: HEX.ink2 });
-}
-function stat(s, x, y, w, big, label, color = HEX.orange) {
-  text(s, big, { x, y, w, h: 0.75, fontSize: 40, bold: true, color, fontFace: THEME.headFontFace, valign: 'bottom' });
-  text(s, label, { x, y: y + 0.8, w, h: 0.7, fontSize: 12, color: HEX.ink2 });
-}
-function image(s, file, x, y, w, h) {
-  s.addImage({ path: fig(file), x, y, w, h, objectName: name('figure'), altText: file.replace('.png', '').replace(/_/g, ' ') });
+function bigNumber(s, x, y, w, big, label, color = HEX.text, size = 30) {
+  text(s, big, { x, y, w, h: 0.55, fontSize: size, bold: true, color, valign: 'bottom' });
+  text(s, label, { x, y: y + 0.6, w, h: 0.5, fontSize: 11, color: HEX.muted });
 }
 
-// 1. Title
+// 1. Title ---------------------------------------------------------------------
 pres.addSection({ title: 'Introduction' });
 let s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Introduction' });
-s.addText('Visual–Inertial SLAM with Fiducial Landmark Anchors on an iPhone', { placeholder: 'title' });
-s.addText([
-  { text: 'IE415: Control of Autonomous Systems', options: { breakLine: true } },
+img(s, sfig('hero_demo.png'), 4.5, 0, 5.5, 5.625, 'Our demo walk drawn from the recording: the optimized path, ARKit alone, loop closures and the ten markers');
+text(s, 'IE415 · CONTROL OF AUTONOMOUS SYSTEMS', { x: 0.6, y: 0.55, w: 3.8, h: 0.25, fontSize: 10, bold: true, color: HEX.orange, charSpacing: 1.5 });
+text(s, 'Where am I?', { x: 0.6, y: 1.35, w: 3.9, h: 0.95, fontSize: 46, bold: true, color: HEX.white, valign: 'bottom' });
+text(s, 'An iPhone that maps a room, and finds itself in it, using ten printed markers on the walls.', { x: 0.6, y: 2.45, w: 3.7, h: 1.0, fontSize: 16, color: HEX.pale });
+rule(s, 0.6, 3.75, 3.6, HEX.darkrule);
+text(s, [
   { text: 'Sriram Abbaraju · Nisarg Trivedi · Yashvi Doshi', options: { breakLine: true, color: HEX.white } },
-  { text: '6 December 2026' },
-], { placeholder: 'body' });
-s.addNotes('One iPhone app records, processes, maps and evaluates. We will show how it works, what we measured, and where the markers matter.');
-
-// 2. Problem
-s = content('A phone, a room, ten markers', 'Introduction');
-text(s, 'Estimate the trajectory of a phone carried through a room, build a map of ArUco markers on the walls, and show one against the other — with numbers. The markers must support the estimator, not replace it.', { x: 0.5, y: 1.2, w: 9.0, h: 0.75, fontSize: 15 });
-card(s, 0.5, 2.15, 4.4, 1.35, 'Landmarks', 'Mapping mode: marker poses are unknowns, estimated with the trajectory.', HEX.blue);
-card(s, 5.1, 2.15, 4.4, 1.35, 'Loop-closure identifiers', 'A marker seen again after ≥ 8 s ties the current keyframe to its first sighting.', HEX.orange);
-card(s, 0.5, 3.7, 4.4, 1.35, 'Anchors', 'Anchoring mode: tape-measured markers fix the room frame through priors.', HEX.orange);
-card(s, 5.1, 3.7, 4.4, 1.35, 'Relocalization references', 'Relocalization mode: a saved map places a later run from its first sighting.', HEX.blue);
-s.addNotes('All four roles from the handout are implemented as three modes of one pose graph.');
-
-// 3. Architecture
-pres.addSection({ title: 'System' });
-s = content('Everything runs on the phone', 'System');
-image(s, 'architecture.png', 0.5, 1.15, 5.9, 3.2);
-bullets(s, [
-  'Swift: ARKit + CoreMotion, image reduction, one clock',
-  'Dart: recorder, detection, our pose graph, screens',
-  'Live and replayed data share one interface: a session is re-processed with the code that ran live',
-], { x: 6.7, y: 1.3, w: 2.9, h: 3.4, fontSize: 13 });
-text(s, 'ARKit is used only for relative motion between keyframes; trajectory and markers come from our own optimizer.', { x: 0.5, y: 4.55, w: 8.7, h: 0.5, fontSize: 12, italic: true, color: HEX.ink2 });
-
-// 4. Acquisition and calibration
-s = content('Synchronized sensing and calibration', 'System');
-stat(s, 0.5, 1.2, 2.9, '100 Hz', 'IMU, with camera frames at 10 Hz (960×720), on one clock; 0 dropped frames');
-stat(s, 3.55, 1.2, 2.9, '0.397 px', 'calibration RMS (18 views, board on a laptop screen); fx 726.2 vs ARKit 721.8');
-stat(s, 6.6, 1.2, 2.9, '0.10°', 'measured camera–IMU rotation vs Apple\'s documented axes');
-bullets(s, [
-  'Focus locked, so intrinsics are fixed for the whole run; exact rescaling for the 2×2 box filter',
-  'Our calibration adds the radial distortion ARKit does not report (≈ 1.5 px at the corners)',
-  'Time offset: no large offset (residual same at 0 and 0.3 ms); the estimator uses 0',
-  'Each recording is a self-describing folder: frames, poses, IMU, metadata, results',
-], { x: 0.5, y: 3.0, w: 9.0, h: 2.0, fontSize: 13 });
-
-// 5. Markers
-s = content('Markers: detect, reject, disambiguate', 'System');
-bullets(s, [
-  'OpenCV ArUco (DICT_4X4_50), sub-pixel corners, IPPE gives both poses of the square',
-  'Rejection rules: unknown ID, small, no pose, reprojection > 2 px, angle > 65°, ambiguous',
-  'Head-on views are ambiguous in every single image — resolved with gravity (markers hang upright) and with other views (the true pose repeats, the flipped one turns)',
-  'Ambiguous corners still enter the graph; the PnP pose only initializes',
-], { x: 0.5, y: 1.2, w: 5.6, h: 3.8, fontSize: 13 });
-s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.5, y: 1.25, w: 3.0, h: 3.6, rectRadius: 0.08, fill: { color: HEX.light }, line: { color: HEX.light }, objectName: name('panel') });
-stat(s, 6.75, 1.4, 2.6, '77', 'accepted views of marker 4 on the closed loop after resolving (before: 0)');
-stat(s, 6.75, 3.05, 2.6, '292', 'views resolved (155 by gravity, 137 by other views); normals agree within ≈ 1°', HEX.blue);
-s.addNotes('A keyboard decoded as ID 17 and passed every geometric rule, hence the unknown-ID rule.');
-
-// 6. Estimation
-pres.addSection({ title: 'Estimation' });
-s = content('A pose graph of our own', 'Estimation');
-s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 1.2, w: 9.0, h: 0.85, rectRadius: 0.08, fill: { color: HEX.navy }, line: { color: HEX.navy }, objectName: name('eqbox') });
-image(s, 'cost_function.png', 0.7, 1.225, 8.6, 0.8);
-card(s, 0.5, 2.3, 2.9, 2.2, 'Odometry', 'ARKit\'s relative pose between consecutive keyframes. σ = 2 mm + 2 % of the step, 0.3°; ×10 across tracking gaps or when the gyro check flags the edge.', HEX.gray);
-card(s, 3.55, 2.3, 2.9, 2.2, 'Marker corners', 'Four corners projected through the calibrated camera with distortion, σ = 0.5 px, Huber loss, gating after the first solve.', HEX.orange);
-card(s, 6.6, 2.3, 2.9, 2.2, 'Priors', 'Anchoring: surveyed markers at 5 mm / 0.5°. Relocalization: saved-map markers held fixed.', HEX.blue);
-s.addNotes('State: keyframe poses X_k and marker poses L_i in SE(3). ARKit estimates velocity and biases internally; our IMU state appears in the dead-reckoning baseline.');
-
-// 7. Solver and loop closure
-s = content('Solver and loop closure', 'Estimation');
-bullets(s, [
-  'Levenberg–Marquardt on SE(3), analytic Jacobians, checked against finite differences',
-  'Poses form a block-tridiagonal system: O(n) elimination, then a small dense Schur complement for the markers',
-  'Incremental mapper: keyframes in time order, re-solve at every loop closure — a batch start from drifted odometry fell into a local minimum (60 cm in simulation)',
-  'A loop closes at the first accepted re-sighting — the fix that found the missing closures on our first device loop',
-], { x: 0.5, y: 1.2, w: 5.4, h: 3.9, fontSize: 13 });
-s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.3, y: 1.25, w: 3.2, h: 3.6, rectRadius: 0.08, fill: { color: HEX.light }, line: { color: HEX.light }, objectName: name('panel') });
-text(s, 'Simulation, before the device', { x: 6.5, y: 1.4, w: 2.8, h: 0.35, fontSize: 13, bold: true, color: HEX.navy });
-stat(s, 6.5, 1.8, 2.8, '4 cm', 'mapping RMSE, from 21 cm with drifting odometry (5 seeds)');
-stat(s, 6.5, 3.25, 2.8, '0.5 cm', 'anchoring and relocalization RMSE', HEX.blue);
-
-// 8. Experiments
-pres.addSection({ title: 'Experiments' });
-s = content('Experiments and ground truth', 'Experiments');
-s.addTable([
-  [{ text: 'Experiment', options: { bold: true, color: HEX.white, fill: { color: HEX.navy } } }, { text: 'Session', options: { bold: true, color: HEX.white, fill: { color: HEX.navy } } }, { text: 'Walk', options: { bold: true, color: HEX.white, fill: { color: HEX.navy } } }],
-  ['Simple path', 'simple1', 'L path out and back, 6.3 m'],
-  ['Marker loss', 'loss1', '12.8 m; 9 s with no marker'],
-  ['Closed loop', 'loop3', 'around the room, 15.9 m'],
-  ['Repeat run', 'repeat1', 'relocalized in the loop3 map'],
-  ['Difficult', 'hard1, sparse', 'fast walking; half the markers'],
-  ['Anchoring', 'anchor1', 'past four tape-measured markers'],
-], { x: 0.5, y: 1.2, w: 5.4, colW: [1.35, 1.25, 2.8], fontFace: THEME.bodyFontFace, fontSize: 12, color: HEX.ink, border: { type: 'solid', pt: 0.5, color: 'DDDDDD' }, rowH: 0.42, objectName: name('table') });
-card(s, 6.2, 1.2, 3.3, 1.75, 'Resting spot', 'Start and end in one taped spot: the true start–end gap is zero. Repeatable to 1–2 cm.', HEX.orange);
-card(s, 6.2, 3.15, 3.3, 1.75, 'Tape survey', 'Markers 0–3 measured from a floor corner, for anchoring and marker accuracy.', HEX.blue);
-s.addNotes('iPhone 15, ten 14.2 cm markers upright at 1.2–1.6 m. Every run is processed with marker observations on and off: the baseline on the same data.');
-
-// 9. Closed loop
-pres.addSection({ title: 'Results' });
-s = content('Closed loop: 2 cm after 16 m', 'Results');
-image(s, 'loop3_map.png', 0.4, 1.1, 5.75, 4.25);
-stat(s, 6.5, 1.2, 3.0, '1.96 cm', 'end error with marker factors (ARKit only: 2.30 cm)');
-stat(s, 6.5, 2.55, 3.0, '4', 'loop closures; residuals 1–12 cm', HEX.blue);
-text(s, '181 keyframes, 10 markers, 11 LM iterations, 225 ms on the phone.', { x: 6.5, y: 3.95, w: 3.0, h: 0.8, fontSize: 12, color: HEX.ink2 });
-
-// 10. End-point errors (native chart)
-s = content('ARKit drifts little in one room', 'Results');
-const cats = ['loop3', 'loop3 sparse', 'loss1', 'hard1', 'simple1'];
-s.addChart(pres.charts.BAR, [
-  { name: 'With marker factors', labels: cats, values: [1.96, 1.95, 2.24, 2.39, 4.09] },
-  { name: 'ARKit only', labels: cats, values: [2.30, 2.30, 1.81, 1.26, 3.95] },
-], {
-  x: 0.4, y: 1.1, w: 5.9, h: 4.1, barDir: 'col', barGapWidthPct: 60, chartColors: [HEX.blue, HEX.gray],
-  showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 10, dataLabelColor: HEX.ink2, dataLabelFormatCode: '0.00', dataLabelFontFace: '+mn-lt',
-  showLegend: true, legendPos: 't', legendFontSize: 11, legendFontFace: '+mn-lt',
-  catAxisLabelColor: HEX.ink2, catAxisLabelFontSize: 11, catAxisLabelFontFace: '+mn-lt', valAxisLabelColor: HEX.ink2, valAxisLabelFontSize: 10, valAxisLabelFontFace: '+mn-lt',
-  valAxisTitle: 'end error (cm)', showValAxisTitle: true, valAxisTitleFontSize: 11, valAxisTitleColor: HEX.ink2, valAxisTitleFontFace: '+mn-lt',
-  valAxisMinVal: 0, valAxisMaxVal: 5, valGridLine: { color: 'E6E6E6', size: 0.5 }, catGridLine: { style: 'none' }, objectName: name('chart'),
+  { text: 'Visual–inertial SLAM with ArUco markers', options: { color: HEX.faint } },
+], { x: 0.6, y: 3.9, w: 3.8, h: 0.6, fontSize: 12, paraSpaceAfter: 4 });
+[['our path', HEX.orange, 'solid'], ['ARKit alone', HEX.faint, 'dash'], ['loop closure', null, null]].forEach(([l, col, dash], i) => {
+  const x = 0.6 + i * 1.2;
+  if (col) s.addShape(pres.shapes.LINE, { x, y: 4.97, w: 0.28, h: 0, line: { color: col, width: 2, dashType: dash }, objectName: name('legend') });
+  else s.addShape(pres.shapes.OVAL, { x: x + 0.07, y: 4.9, w: 0.14, h: 0.14, fill: { color: HEX.ink }, line: { color: HEX.white, width: 1.25 }, objectName: name('legend') });
+  text(s, l, { x: x + 0.34, y: 4.87, w: 0.85, h: 0.2, fontSize: 9, color: HEX.pale, valign: 'middle' });
 });
-bullets(s, [
-  '1.3–2.3 cm over 12–16 m: at the resolution of the resting spot (1–2 cm)',
-  'So on closed walks the two cannot be told apart — we do not claim an improvement there',
-  'With markers the error is steadier: 1.96–2.39 cm on the loops',
-  '9 s without markers and fast walking: tracking held throughout',
-], { x: 6.6, y: 1.3, w: 3.0, h: 3.8, fontSize: 13 });
+s.addNotes('Hi. Our project answers one question for a phone: where am I? We built an app that tracks a phone as you walk around a room, and maps ten printed markers on the walls. Everything runs on the iPhone. The picture is drawn from our real demo walk: the orange line is our path, 15.6 metres, with all ten markers and five loop closures.');
 
-// 11. Relocalization
-s = content('Where markers matter: the repeat run', 'Results');
-image(s, 'repeat1_reloc.png', 0.4, 1.1, 5.75, 4.25);
-stat(s, 6.5, 1.2, 3.0, '3.0 cm', 'end error, relocalized with every marker observation');
-stat(s, 6.5, 2.55, 3.0, '16.3 cm', 'one marker fix, then odometry only', HEX.gray);
-text(s, 'First fix after 0.0 s: marker 1 was in the first frame. The map origin is the resting spot, so it is the true end point.', { x: 6.5, y: 3.95, w: 3.0, h: 0.9, fontSize: 12, color: HEX.ink2 });
+// 2. Problem and idea ------------------------------------------------------------
+s = content('01 — The problem', 'Indoors, the phone drifts', 'Introduction', 1);
+text(s, 'A phone can track its own motion, but every step adds a tiny error. After a while it is no longer sure where it is, like walking with your eyes closed.', { x: 0.55, y: 1.45, w: 4.9, h: 0.95, fontSize: 15, color: HEX.muted });
+text(s, [{ text: 'Our idea: ', options: { bold: true, color: HEX.text } }, { text: 'ten printed squares on the walls. They never move, so the phone can use them as landmarks to correct itself, build a map, and find its place again later.' }],
+  { x: 0.55, y: 2.55, w: 4.9, h: 1.15, fontSize: 15, color: HEX.muted });
+[['1', 'iPhone 15'], ['10', 'ArUco markers'], ['14.2 cm', 'per marker'], ['0', 'extra hardware']].forEach(([b, l], i) => {
+  const x = 0.55 + [0, 0.95, 2.3, 3.75][i];
+  if (i) vrule(s, x - 0.15, 4.05, 0.85);
+  bigNumber(s, x, 3.95, [0.8, 1.2, 1.3, 1.4][i], b, l, HEX.text, 22);
+});
+s.addShape(pres.shapes.RECTANGLE, { x: 5.95, y: 0, w: 4.05, h: 5.625, fill: { color: HEX.mist }, line: { color: HEX.mist }, objectName: name('panel') });
+img(s, sfig('glyph_0.png'), 6.6, 0.85, 2.75, 2.75, 'ArUco marker 0, the real pattern printed for the walls');
+text(s, 'Marker 0, as printed', { x: 6.45, y: 3.85, w: 3.05, h: 0.3, fontSize: 12, bold: true, align: 'center' });
+text(s, 'A 4×4 black-and-white code. The phone reads its ID and measures its four corners.', { x: 6.45, y: 4.2, w: 3.05, h: 0.6, fontSize: 11, color: HEX.muted, align: 'center' });
+s.addNotes('Indoors, GPS does not work. The phone can track its own motion, but small errors add up, so it drifts. Our idea: put ten printed squares on the walls. This is marker zero. They never move, so the phone can use them as landmarks to correct itself, build a map, and find its place again later.');
 
-// 12. Anchoring
-s = content('Markers within 1 cm of the tape', 'Results');
-image(s, 'anchor1_markers.png', 0.4, 1.15, 6.0, 2.36);
-stat(s, 6.7, 1.15, 2.8, '0.92 cm', 'mapping: camera only, knowing just the printed size (max 1.09 cm)');
-stat(s, 6.7, 2.6, 2.8, '0.63 cm', 'anchoring to the survey (max 1.00 cm)', HEX.blue);
-bullets(s, [
-  'The camera found a tape mistake: marker 1 was written down at 0.85 m; the map said 1.42 m; the re-measure gave 1.40 m',
-  'Orientation error 2.2–2.9° mean; camera heading 1.1–1.5°',
-], { x: 0.5, y: 3.85, w: 6.0, h: 1.3, fontSize: 13 });
+// 3. How it works -----------------------------------------------------------------
+pres.addSection({ title: 'How it works' });
+s = content('02 — How it works', 'Five steps, all on the phone', 'How it works', 2);
+const steps = [
+  ['01', 'Sense', 'Camera at 10 Hz and motion sensor at 100 Hz, on one clock', sfig('imu_trace.png'), 'Gyroscope trace from a recording'],
+  ['02', 'Detect', 'Find the markers in each image and check them', sfig('detect_render.png'), 'One of our markers as the detector found it: ID, corners and distance'],
+  ['03', 'Connect', 'Join phone positions and markers into a graph', sfig('posegraph_loop3.png'), 'Pose graph of the closed loop'],
+  ['04', 'Optimize', 'Adjust everything until all measurements agree', sfig('hero_demo.png'), 'Optimized demo walk'],
+  ['05', 'Show', 'Map, path and scores on the screen', sfig('repeat_run.png'), 'Path and markers on the map'],
+];
+steps.forEach(([n, head, body, file, alt], i) => {
+  const x = 0.55 + i * 1.8;
+  rule(s, x, 1.5, 1.62, i === 0 ? HEX.orange : HEX.rule);
+  text(s, n, { x, y: 1.6, w: 1.6, h: 0.3, fontSize: 11, bold: true, color: HEX.orange });
+  text(s, head, { x, y: 1.88, w: 1.6, h: 0.35, fontSize: 16, bold: true });
+  text(s, body, { x, y: 2.25, w: 1.6, h: 0.72, fontSize: 11, color: HEX.muted });
+  img(s, file, x, 3.1, 1.62, 1.85, alt, { sizing: { type: 'cover', w: 1.62, h: 1.85 } });
+});
+s.addNotes('Five steps. One: the phone senses, the camera ten times a second and the motion sensor a hundred times a second, all on one clock. Two: it finds the markers in the images. Three: it connects phone positions and markers into a graph. Four: it optimizes that graph. Five: it shows the map and the scores. Every picture here is from our own recordings.');
 
-// 13. Baselines
-s = content('Without vision, the IMU is lost in seconds', 'Results');
-image(s, 'imu_drift.png', 0.4, 1.15, 5.6, 2.71);
-bullets(s, [
-  'Dead reckoning with biases from a still window: 1–2 m off after 5 s, 30 m after 27 s',
-  'Inertial data is useful fused with vision — inside ARKit, and in our gyro check of every odometry edge',
-], { x: 0.5, y: 4.0, w: 5.5, h: 1.2, fontSize: 13 });
-image(s, 'loss1_gap.png', 6.25, 1.25, 3.3, 2.33);
-text(s, 'Marker loss: 9 s and 1.6 m with no marker in view; odometry carries the gap, end error 2.2 cm.', { x: 6.25, y: 3.75, w: 3.3, h: 1.0, fontSize: 12, color: HEX.ink2 });
+// 4. Sensing -----------------------------------------------------------------------
+s = content('03 — Step 1: sensing', 'Clean, synchronized data comes first', 'How it works', 3);
+[['100 Hz', 'motion sensor (IMU): accelerometer and gyroscope'], ['10 Hz', 'camera images, 960 × 720'], ['0', 'dropped frames, in every experiment'], ['0.397 px', 'camera calibration error, from a chessboard']].forEach(([b, l], i) => {
+  const y = 1.45 + i * 0.9;
+  rule(s, 0.55, y, 3.7);
+  text(s, b, { x: 0.55, y: y + 0.12, w: 1.7, h: 0.6, fontSize: 26, bold: true, color: i === 0 ? HEX.orange : HEX.text, valign: 'middle' });
+  text(s, l, { x: 2.35, y: y + 0.12, w: 1.9, h: 0.6, fontSize: 11, color: HEX.muted, valign: 'middle' });
+});
+img(s, sfig('imu_trace.png'), 4.75, 1.45, 4.7, 1.79, 'Twelve seconds of gyroscope data at 100 Hz');
+[['One clock', 'Camera and IMU are stamped on the same clock, so their data lines up exactly.'],
+  ['Calibrated', 'Lens bending is measured and corrected. Camera and IMU agree to 0.1°.'],
+  ['Saved', 'Images and sensor data go into one folder we can replay later.']].forEach(([h, b], i) => {
+  const x = 4.75 + i * 1.6;
+  text(s, h, { x, y: 3.55, w: 1.45, h: 0.3, fontSize: 12, bold: true });
+  text(s, b, { x, y: 3.88, w: 1.45, h: 1.1, fontSize: 11, color: HEX.muted });
+});
+s.addNotes('Good results need good data. The motion sensor gives a hundred readings a second, the camera ten frames a second, on one shared clock. The orange line is the phone turning, from the gyroscope. We calibrated the camera to a third of a pixel, no frames were dropped, and every walk is saved so it can be replayed.');
 
-// 14. Discussion
-pres.addSection({ title: 'Conclusions' });
-s = content('What the markers change', 'Conclusions');
-card(s, 0.5, 1.2, 4.4, 1.75, 'Observability', 'Visual–inertial odometry sees roll, pitch and scale, not absolute position and yaw. One known marker fixes all four.', HEX.orange);
-card(s, 5.1, 1.2, 4.4, 1.75, 'Drift', 'Unknown markers cannot fix the frame, but each re-sighting measures and removes the drift since the first one.', HEX.blue);
-card(s, 0.5, 3.15, 4.4, 1.75, 'Scale', 'The printed side is a second scale source; it agrees with ARKit\'s to about 1 cm over 1.4 m.', HEX.blue);
-card(s, 5.1, 3.15, 4.4, 1.75, 'Failure modes', 'Head-on ambiguity, false IDs in the scene, ARKit stuck relocalizing — each found on the device and handled.', HEX.orange);
+// 5. Markers -------------------------------------------------------------------------
+s = content('04 — Step 2: seeing the markers', 'Find them, check them, trust them', 'How it works', 4);
+img(s, sfig('detect_render.png'), 0.55, 1.45, 2.6, 0.914, 'Markers 7, 6 and 5 redrawn where the detector found them, with corners and distances');
+text(s, 'What the detector found: ID, 4 corners, distance', { x: 0.55, y: 2.42, w: 2.6, h: 0.2, fontSize: 9, color: HEX.faint });
+img(s, sfig('mirror_trick.png'), 0.55, 2.85, 2.6, 1.544, 'Side view: the upright reading of a wall marker is kept, the tilted mirror reading is dropped');
+text(s, 'The mirror trick, seen from the side', { x: 0.55, y: 4.47, w: 2.6, h: 0.2, fontSize: 9, color: HEX.faint });
+[['Detect', 'Find each square, read its ID, measure its four corners and its distance.'],
+  ['Check', 'Throw out views that are blurry, tiny, too slanted, or not one of our IDs. A keyboard once read as marker 17.'],
+  ['Fix the mirror trick', 'Seen straight on, a square can look flipped. Gravity (markers hang upright) and other views tell which way is right.']].forEach(([h, b], i) => {
+  const y = 1.4 + i * 1.2;
+  rule(s, 3.55, y, 3.35);
+  text(s, `0${i + 1}`, { x: 3.55, y: y + 0.12, w: 0.45, h: 0.3, fontSize: 11, bold: true, color: HEX.orange });
+  text(s, h, { x: 4.05, y: y + 0.1, w: 2.85, h: 0.32, fontSize: 14, bold: true });
+  text(s, b, { x: 4.05, y: y + 0.44, w: 2.85, h: 0.72, fontSize: 11, color: HEX.muted });
+});
+text(s, '77', { x: 7.35, y: 1.3, w: 2.1, h: 0.95, fontSize: 54, bold: true, color: HEX.orange, valign: 'bottom' });
+text(s, 'usable views of marker 4 after fixing the mirror trick. Before: 0.', { x: 7.35, y: 2.25, w: 2.1, h: 0.65, fontSize: 11, color: HEX.muted });
+text(s, '292', { x: 7.35, y: 3.1, w: 2.1, h: 0.95, fontSize: 54, bold: true, valign: 'bottom' });
+text(s, 'marker views rescued on one walk around the room.', { x: 7.35, y: 4.05, w: 2.1, h: 0.65, fontSize: 11, color: HEX.muted });
+s.addNotes('Here is a real frame from our walk: markers 5, 6 and 7 found, each with its distance. The app checks every view and throws out bad ones; once a keyboard was read as marker 17. The tricky part: a square seen straight on can look flipped, like a mirror image. Gravity and other views tell us which is right. That rescued 292 views; marker 4 went from zero usable views to 77.');
 
-// 15. Limitations
-s = content('Limitations and next steps', 'Conclusions');
-bullets(s, [
-  'Ground truth of 1–2 cm cannot resolve ARKit\'s drift in one room: floor checkpoints or motion capture next',
-  'Four surveyed markers and a short anchoring walk',
-  'Live map and live relocalization not timed on the device',
-  'IMU fused inside ARKit, not in our graph: preintegration factors would add velocity and biases',
-  'Memory 0.48–0.51 GB; power only bounded (battery unchanged over a 31 s walk)',
-  'One phone, one room; poor lighting and occlusion not tested',
-], { x: 0.5, y: 1.2, w: 5.6, h: 3.9, fontSize: 14 });
-s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.5, y: 1.25, w: 3.0, h: 3.6, rectRadius: 0.08, fill: { color: HEX.light }, line: { color: HEX.light }, objectName: name('panel') });
-stat(s, 6.75, 1.4, 2.6, '157', 'automated tests, simulator with fixed thresholds', HEX.blue);
-stat(s, 6.75, 3.05, 2.6, '8', 'device recordings in the dataset, each re-processable');
+// 6. Pose graph (dark) ------------------------------------------------------------------
+pres.addSection({ title: 'The optimizer' });
+s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'The optimizer' });
+img(s, sfig('posegraph_loop3.png'), 0, 0, 6.0, 5.625, 'The pose graph of our closed-loop walk: keyframes, marker sightings and loop closures');
+text(s, '05 — STEPS 3 AND 4', { x: 6.4, y: 0.55, w: 3.2, h: 0.25, fontSize: 10, bold: true, color: HEX.orange, charSpacing: 1.5 });
+text(s, 'The pose graph', { x: 6.4, y: 0.88, w: 3.2, h: 0.55, fontSize: 27, bold: true, color: HEX.white });
+[['dot', HEX.white, 'Where the phone was', '181 snapshots on one walk, joined by its own motion.'],
+  ['line', HEX.green, 'Marker sightings', 'Each green line: this marker was seen from here.'],
+  ['line', HEX.orange, 'Loop closures', 'Back at a marker seen earlier: the end of the walk is tied to the start, so the drift is removed.']].forEach(([sym, col, h, b], i) => {
+  const y = 1.7 + i * 0.92;
+  if (sym === 'dot') s.addShape(pres.shapes.OVAL, { x: 6.45, y: y + 0.09, w: 0.12, h: 0.12, fill: { color: col }, line: { color: col }, objectName: name('legend') });
+  else s.addShape(pres.shapes.LINE, { x: 6.4, y: y + 0.15, w: 0.24, h: 0, line: { color: col, width: 2.5 }, objectName: name('legend') });
+  text(s, h, { x: 6.75, y, w: 2.9, h: 0.3, fontSize: 13, bold: true, color: HEX.white });
+  text(s, b, { x: 6.75, y: y + 0.3, w: 2.85, h: 0.58, fontSize: 11, color: HEX.pale });
+});
+rule(s, 6.4, 4.5, 3.2, HEX.darkrule);
+text(s, [{ text: 'The optimizer ', options: { bold: true, color: HEX.white } }, { text: 'moves every dot and marker until all the lines agree as well as possible: 225 ms on the phone.' }], { x: 6.4, y: 4.6, w: 3.2, h: 0.72, fontSize: 11, color: HEX.pale });
+s.addNotes('This is the real graph from our closed-loop walk. White dots are where the phone was. Green lines are marker sightings. Orange lines are loop closures: the phone came back to a marker it saw earlier, which ties the end of the walk to the start. The optimizer, Levenberg–Marquardt, moves everything until all the lines agree. On the phone this takes about a quarter of a second.');
 
-// 16. Close
-s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusions' });
-s.addText('Live demonstration', { placeholder: 'title' });
-s.addText([
-  { text: 'Record → detect → optimize → map → results, on the phone', options: { breakLine: true } },
-  { text: 'github.com/NT1906/VSLAM', options: { color: HEX.white } },
-], { placeholder: 'body' });
+// 7. Control concepts ---------------------------------------------------------------------
+pres.addSection({ title: 'Control concepts' });
+s = content('06 — From the course', 'Control concepts we used from IE415', 'Control concepts', 6);
+const rows = [
+  ['State estimation', 'Work out what we cannot measure directly', 'Phone and marker positions'],
+  ['Sensor fusion', 'Combine sensors so each corrects the others', 'Camera + IMU + markers'],
+  ['Optimal estimation', 'Choose the answer that fits all data best', 'Least squares, Levenberg–Marquardt'],
+  ['Feedback correction', 'Use a measured error to correct the estimate', 'Loop closure at a known marker'],
+  ['Noise and weighting', 'Trust each sensor according to its noise', '0.5 px corners, 2 mm + 2 % motion'],
+  ['Observability', 'Some states cannot be seen by some sensors', 'One marker fixes position and heading'],
+  ['Robust estimation', 'Do not let bad data ruin the result', 'Checks, Huber cost, gating'],
+  ['Dead reckoning', 'Integrating sensors alone drifts away', 'IMU alone: 30 m off in 30 s'],
+];
+text(s, 'Concept', { x: 0.55, y: 1.38, w: 2.3, h: 0.25, fontSize: 10, bold: true, color: HEX.faint });
+text(s, 'In simple words', { x: 2.95, y: 1.38, w: 3.4, h: 0.25, fontSize: 10, bold: true, color: HEX.faint });
+text(s, 'Where it is in our system', { x: 6.45, y: 1.38, w: 3.0, h: 0.25, fontSize: 10, bold: true, color: HEX.faint });
+rows.forEach(([c, w, where], i) => {
+  const y = 1.68 + i * 0.425;
+  rule(s, 0.55, y, 8.9, i === 0 ? HEX.text : HEX.rule);
+  text(s, c, { x: 0.55, y: y + 0.07, w: 2.3, h: 0.3, fontSize: 12.5, bold: true, valign: 'middle' });
+  text(s, w, { x: 2.95, y: y + 0.07, w: 3.4, h: 0.3, fontSize: 12, color: HEX.muted, valign: 'middle' });
+  text(s, where, { x: 6.45, y: y + 0.07, w: 3.0, h: 0.3, fontSize: 12, valign: 'middle' });
+});
+rule(s, 0.55, 1.68 + rows.length * 0.425, 8.9);
+s.addNotes('These are the ideas from our course that the project uses. State estimation and sensor fusion: we work out where the phone and markers are by combining sensors. Optimal estimation: the answer that fits everything best. Feedback correction: the error at a known marker corrects the path, that is our loop closure. Noise weighting, observability, robust estimation, and dead reckoning, which shows why integrating the IMU alone drifts away.');
+
+// 8. Results ----------------------------------------------------------------------------
+pres.addSection({ title: 'Results' });
+s = content('07 — Results', 'Coming back to a saved map: 3 cm', 'Results', 7);
+text(s, 'Five experiments: simple path · marker loss (9 s) · closed loop · repeat run · fast walking with few markers', { x: 0.55, y: 1.22, w: 8.9, h: 0.25, fontSize: 11, color: HEX.muted });
+img(s, sfig('repeat_run.png'), 0.5, 1.55, 4.1, 3.53, 'The repeat run inside the saved map: our path using every marker and the path using only the first marker');
+img(s, sfig('repeat_zoom.png'), 5.2, 1.6, 1.55, 1.55, 'The end of the repeat run, zoomed in, 10 cm grid');
+text(s, [{ text: '3.0 cm', options: { bold: true, color: HEX.orange, fontSize: 22, breakLine: true } }, { text: 'end error using every marker it sees', options: { color: HEX.muted } }], { x: 6.95, y: 1.6, w: 2.5, h: 0.75, fontSize: 11 });
+text(s, [{ text: '16.3 cm', options: { bold: true, color: HEX.faint, fontSize: 22, breakLine: true } }, { text: 'using only the first marker', options: { color: HEX.muted } }], { x: 6.95, y: 2.42, w: 2.5, h: 0.75, fontSize: 11 });
+text(s, 'The end, zoomed. + is the true end point; grid 10 cm.', { x: 5.2, y: 3.2, w: 4.25, h: 0.25, fontSize: 9, color: HEX.faint });
+rule(s, 5.2, 3.62, 4.25);
+[['1.96 cm', 'end error, 15.9 m loop'], ['0.92 cm', 'markers vs. tape measure'], ['30 m+', 'IMU alone after 30 s']].forEach(([b, l], i) => {
+  bigNumber(s, 5.2 + i * 1.45, 3.75, 1.35, b, l, HEX.text, 20);
+});
+s.addNotes('We ran all five experiments from the handout. The biggest win is coming back to a saved map. Using every marker it sees, the walk ended 3 centimetres from the true end point, against 16 using only the first marker. On a full loop the end error was under 2 centimetres after almost 16 metres. The camera alone placed the markers within 1 centimetre of a tape measure. And the IMU alone drifts by tens of metres in half a minute. Honest note: in one room ARKit alone is already about 2 centimetres, so on loops the markers change little; they matter most when coming back.');
+
+// 9. App ---------------------------------------------------------------------------------
+pres.addSection({ title: 'The app' });
+s = content('08 — The app', 'Everything in one app', 'The app', 8);
+s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.55, y: 1.35, w: 2.25, h: 3.75, rectRadius: 0.18, fill: { color: HEX.ink }, line: { color: HEX.ink }, objectName: name('phone') });
+img(s, sfig('hero_demo.png'), 0.65, 1.47, 2.05, 3.27, 'The map the app builds: our demo walk with its markers', { sizing: { type: 'cover', w: 2.05, h: 3.27 } });
+text(s, 'The map the app draws', { x: 0.55, y: 4.8, w: 2.25, h: 0.25, fontSize: 9, color: HEX.pale, align: 'center' });
+const feats = [
+  ['Record', 'Start/Stop; markers outlined live'], ['Diagnostics', 'Tracking, rates, memory, battery'],
+  ['Live map', 'The path grows as you walk'], ['Sessions', 'Save, rename, export, replay'],
+  ['Optimize', 'Mapping, anchoring, relocalize'], ['Map view', 'Paths and markers; tap one'],
+  ['Results', 'Every metric, exported as CSV'], ['Relocalize', 'Find your place in a saved map'],
+];
+feats.forEach(([h, b], i) => {
+  const x = 3.2 + (i % 2) * 3.15;
+  const y = 1.38 + Math.floor(i / 2) * 0.66;
+  rule(s, x, y, 2.95);
+  text(s, h, { x, y: y + 0.08, w: 2.95, h: 0.27, fontSize: 13, bold: true });
+  text(s, b, { x, y: y + 0.35, w: 2.95, h: 0.25, fontSize: 11, color: HEX.muted });
+});
+s.addShape(pres.shapes.RECTANGLE, { x: 3.2, y: 4.15, w: 6.25, h: 0.95, fill: { color: HEX.mist }, line: { color: HEX.mist }, objectName: name('panel') });
+[['0 %', 'tracking lost, fast walking'], ['0.5 GB', 'memory while recording'], ['1 of 8', 'walks failed; now blocked'], ['157', 'automated tests pass']].forEach(([b, l], i) => {
+  const x = 3.4 + i * 1.53;
+  text(s, b, { x, y: 4.22, w: 1.45, h: 0.42, fontSize: 19, bold: true, color: i === 0 ? HEX.orange : HEX.text, valign: 'bottom' });
+  text(s, l, { x, y: 4.66, w: 1.45, h: 0.38, fontSize: 9.5, color: HEX.muted });
+});
+s.addNotes('The app puts everything in one place: record with live marker outlines, check the sensors, watch the live map, keep every walk as a session, optimize in three modes, view the map, read and export the results, and relocalize in a saved map. It is reliable: no tracking lost even when walking fast, about half a gigabyte of memory, and 157 automated tests. One early walk failed because ARKit was stuck; the app now refuses to start in that state.');
+
+// 10. Conclusion (dark) -----------------------------------------------------------------
+pres.addSection({ title: 'Conclusion' });
+s = pres.addSlide({ masterName: 'DARK', sectionTitle: 'Conclusion' });
+text(s, '09 — CONCLUSION', { x: 0.6, y: 0.55, w: 5, h: 0.25, fontSize: 10, bold: true, color: HEX.orange, charSpacing: 1.5 });
+text(s, 'A phone, ten squares of paper, and our own optimizer', { x: 0.6, y: 0.9, w: 8.8, h: 1.1, fontSize: 30, bold: true, color: HEX.white });
+[['Built', 'Sensing, calibration, marker checks, our own optimizer, maps and scores, all running on an iPhone.'],
+  ['Measured', 'About 2 cm on a full loop, 3 cm when coming back to a saved map, markers within 1 cm of the tape.'],
+  ['Learned', 'Markers matter most for fixing the room frame and for finding our place again on a later visit.']].forEach(([h, b], i) => {
+  const x = 0.6 + i * 3.0;
+  rule(s, x, 2.35, 2.7, i === 0 ? HEX.orange : HEX.darkrule);
+  text(s, h, { x, y: 2.5, w: 2.7, h: 0.35, fontSize: 16, bold: true, color: HEX.white });
+  text(s, b, { x, y: 2.9, w: 2.65, h: 1.0, fontSize: 12, color: HEX.pale });
+});
+img(s, sfig('glyph_9.png'), 0.6, 4.45, 0.5, 0.5, 'ArUco marker 9');
+text(s, [{ text: 'Live demo next', options: { bold: true, color: HEX.white, breakLine: true } }, { text: 'github.com/NT1906/VSLAM', options: { color: HEX.faint } }], { x: 1.3, y: 4.43, w: 5, h: 0.6, fontSize: 13 });
+s.addNotes('To sum up: we built a complete SLAM system on an iPhone. We measured about 2 centimetres on a full loop, 3 centimetres when coming back to a saved map, and markers within 1 centimetre of a tape measure. The main lesson: markers matter most for fixing the room frame and finding our place again. Now, the live demo.');
 
 (async () => {
   const out = path.join(DIR, 'slides.pptx');
   await pres.writeFile({ fileName: out });
   if (process.env.APPLY_THEME) await require(process.env.APPLY_THEME).applyTheme(out, THEME);
   console.log('wrote slides.pptx');
-})();
+})().catch((e) => { console.error(e); process.exit(1); });
