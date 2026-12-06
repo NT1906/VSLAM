@@ -8,7 +8,8 @@ that map.
 Development continues on the `iphone-slam` branch, iPhone only, following
 `docs/SPEC.md`. Progress, checks run and open items are in
 `docs/PROGRESS.md`; the design in `docs/DESIGN.md`; the handover and plan for
-the remaining work in `docs/HANDOFF.md`.
+the remaining work in `docs/HANDOFF.md`. The technical report, slides and demo shot list are in
+`docs/report/`; device results in `docs/results/`.
 
 ## Team
 
