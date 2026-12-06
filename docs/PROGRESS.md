@@ -830,6 +830,8 @@ first views; Start refused while ARKit tracking is limited and no ARKit
 relocalization after interruptions; ambiguous detections resolved by
 gravity and other views (152 tests).
 
-Not run on the phone: anchoring mode (needs a tape-measured survey, left
-out by choice), the live map screen (WP7) and live relocalization during a
-recording.
+Anchoring on the phone (anchor1): 4 markers tape measured, mapped marker
+positions within 1.1 cm of the tape, anchored within 1.0 cm.
+
+Not run on the phone: the live map screen (WP7) and live relocalization
+during a recording.

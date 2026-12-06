@@ -1,0 +1,47 @@
+{
+  "format": "vslam-ground-truth",
+  "version": 1,
+  "room": "room2",
+  "frame": "origin at the floor corner between the wall with markers 0, 1, 2 and the wall with markers 3, 4, 8, 9; x along the 0, 1, 2 wall, y along the 3, 4, 8, 9 wall, z up",
+  "marker_side_m": 0.142,
+  "notes": "Tape measured 2026-12-06 after the markers were moved (map lab is older). Only markers 0-3 surveyed.",
+  "markers": [
+    {
+      "id": 2,
+      "center_m": [
+        0.345,
+        0.0,
+        1.42
+      ],
+      "facing_deg": 90.0
+    },
+    {
+      "id": 1,
+      "center_m": [
+        1.4,
+        0.0,
+        1.42
+      ],
+      "facing_deg": 90.0
+    },
+    {
+      "id": 0,
+      "center_m": [
+        1.745,
+        0.0,
+        1.42
+      ],
+      "facing_deg": 90.0
+    },
+    {
+      "id": 3,
+      "center_m": [
+        0.0,
+        0.335,
+        1.41
+      ],
+      "facing_deg": 0.0
+    }
+  ],
+  "checkpoints": []
+}
