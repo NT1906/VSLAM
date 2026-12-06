@@ -16,7 +16,7 @@ const blocks = [
 
   ['h1', '1. Problem and approach'],
   ['p', 'A person carries a phone through a room in which ArUco markers (dictionary DICT_4X4_50, IDs 0–9, printed side 14.2 cm) are fixed to the walls. The system must estimate the phone\'s continuous trajectory, estimate or use the marker poses in one frame, show the trajectory against the map and report its accuracy. The markers must support the estimator, not replace it: the trajectory has to continue when no marker is in view.'],
-  ['p', 'We chose the handout\'s Architecture A (mobile system), with everything on the phone. ARKit\'s world tracking is used as a visual–inertial odometry front end: it fuses the camera and the IMU into a metric, gravity-aligned pose at 60 Hz. As the handout requires, we do not take ARKit\'s trajectory as the answer. We use only its *relative* motion between keyframes as odometry measurements with our own noise model, and estimate the trajectory and the marker poses in a factor graph of our own. The markers enter that graph as corner reprojection factors. Table 8 (appendix A) lists what we implemented, configured and reused.'],
+  ['p', 'We chose the handout\'s Architecture A (mobile system), with everything on the phone. ARKit\'s world tracking is used as a visual–inertial odometry front end: it fuses the camera and the IMU into a metric, gravity-aligned pose at 60 Hz. As the handout requires, we do not take ARKit\'s trajectory as the answer. We use only its *relative* motion between keyframes as odometry measurements with our own noise model, and estimate the trajectory and the marker poses in a factor graph of our own. The markers enter that graph as corner reprojection factors. Table 10 (appendix A) lists what we implemented, configured and reused.'],
   ['ul', [
     '**Landmarks** (mapping mode): marker poses are unknowns, initialized at first sight and refined jointly with the trajectory.',
     '**Loop-closure identifiers**: a marker seen again after at least 8 s adds a constraint between the current keyframe and the keyframes that first saw it; the incremental mapper re-solves at each such closure.',
@@ -141,7 +141,7 @@ const blocks = [
   ['h1', '7. User-facing application'],
   ['ul', [
     '**Camera screen**: live camera with a tracking badge; settings row (label, experiment type, marker side, notes, saved map to relocalize against); Start/Stop; markers outlined live (green: usable, with ID and distance; ambiguous ones with their angle uncertainty; orange: rejected, with the reason); Checkpoint button; live map. Start is refused while ARKit tracking is limited, and tracking is restarted, because an interrupted session left ARKit "relocalizing" for minutes (loop2).',
-    '**Diagnostics** (heart icon): AR support, tracking state and reason, image size and intrinsics, IMU readings and rates, markers in view, detection rate and time, the live graph (keyframes, markers, loop closures, last re-optimization time), camera–IMU offset, last optimization.',
+    '**Diagnostics** (heart icon): AR support, tracking state and reason, image size and intrinsics, IMU readings and rates, markers in view, detection rate and time, the live graph (keyframes, markers, loop closures, last re-optimization time), camera–IMU offset, last optimization; app memory, battery level, charging and thermal state, and the last recording\'s memory and battery use.',
     '**Calibration sheet**: capture views, coverage, calibrate, OpenCV vs ARKit table.',
     '**Sessions**: list, metadata and measured rates, rename, export as zip, delete; Detect markers, Build map, IMU alignment, Optimize, Map, Results.',
     '**Processing screen**: mode (mapping, anchoring with a survey, relocalization with a saved map), marker observations on/off (the baseline), gyro check on/off, marker subset (sparse vs dense), evaluate against a survey; progress and elapsed time.',
@@ -176,16 +176,16 @@ const blocks = [
   ['h1', '9. Results'],
   ['h2', '9.1 Closed loop, marker loss, fast walking, simple path'],
   ['table', {
-    head: ['Session', 'Run', 'Path (m)', 'End error, with markers (cm)', 'End error, ARKit only (cm)', 'Loop closures', 'Frames with a marker', 'Solve on phone (ms)'],
-    widths: [0.11, 0.17, 0.09, 0.15, 0.14, 0.1, 0.12, 0.12],
+    head: ['Session', 'Run', 'Path (m)', 'End error, with markers (cm)', 'End error, ARKit only (cm)', 'Drift per metre, with / ARKit only', 'Loop closures', 'Frames with a marker', 'Solve on phone (ms)'],
+    widths: [0.09, 0.14, 0.08, 0.12, 0.12, 0.13, 0.09, 0.11, 0.12],
     rows: [
-      ['loop3', 'all markers', '15.92', '**1.96**', '2.30', '4', '81.7 %', '225'],
-      ['loop3', 'sparse (5 markers)', '15.09', '1.95', '2.30', '2', '81.7 %', '60'],
-      ['loss1', 'all markers', '12.78', '2.24', '1.81', '4', '59.6 %', '160'],
-      ['hard1', 'all markers', '12.49', '2.39', '1.26', '3', '76.2 %', '76'],
-      ['simple1', 'all markers', '6.26', '4.09', '3.95', '2', '90.0 %', '57'],
+      ['loop3', 'all markers', '15.92', '**1.96**', '2.30', '0.12 / 0.14 %', '4', '81.7 %', '225'],
+      ['loop3', 'sparse (5 markers)', '15.09', '1.95', '2.30', '0.13 / 0.15 %', '2', '81.7 %', '60'],
+      ['loss1', 'all markers', '12.78', '2.24', '1.81', '0.17 / 0.14 %', '4', '59.6 %', '160'],
+      ['hard1', 'all markers', '12.49', '2.39', '1.26', '0.19 / 0.10 %', '3', '76.2 %', '76'],
+      ['simple1', 'all markers', '6.26', '4.09', '3.95', '0.65 / 0.63 %', '2', '90.0 %', '57'],
     ],
-    caption: 'Table 5. End-point error against the resting spot (start–end gap). ARKit only = the same graph with marker factors off. Path lengths differ slightly between runs because the trajectory differs.',
+    caption: 'Table 5. End-point error against the resting spot (start–end gap), and the same gap per metre walked. ARKit only = the same graph with marker factors off. Path lengths differ slightly between runs because the trajectory differs.',
   }],
   ['fig', { src: 'figures/loop3_map.png', width: 0.8, caption: 'Figure 2. Closed loop (loop3): optimized trajectory, ARKit-only trajectory and the ten mapped markers (bar along the face, tick toward the facing direction). Orange circles: keyframes where a loop closed. The optimized path departs from ARKit by 6.0 cm on average and 13.3 cm at most.' }],
   ['p', 'On loop3, 547 frames gave 181 keyframes and 235 marker observations at keyframes, all ten markers mapped; 8 observations were gated; LM converged in 11 iterations. The four loop-closure residuals, ARKit\'s drift relative to each marker\'s first sighting, were 1.0–11.6 cm (mean 5.7 cm). Marker detection took 8–11 ms per frame on the phone.'],
@@ -222,6 +222,35 @@ const blocks = [
   ['fig', { src: 'figures/imu_drift.png', width: 0.8, caption: 'Figure 7. IMU dead reckoning, distance from the ARKit trajectory (logarithmic). loss1 had a still window at the start (biases estimated); loop3 had none, so its biases were zero.' }],
   ['p', 'Double integration of the phone\'s accelerometer is 1–2 m off after 5 s and reaches 30 m (loss1, biases estimated) to 420 m (loop3, no still window) — the cubic growth of an uncorrected gyro bias acting through gravity. Inertial sensing on its own cannot carry the trajectory; it is useful fused with vision (as inside ARKit) and, in our graph, as a check on ARKit\'s rotations.'],
 
+  ['h2', '9.5 Failure rates under difficult conditions'],
+  ['table', {
+    head: ['Recording', 'Condition', 'Frames without an ARKit pose', 'Detections refused', 'Frames without an accepted marker', 'Loop closures', 'Outcome'],
+    widths: [0.11, 0.2, 0.12, 0.11, 0.13, 0.1, 0.23],
+    rows: [
+      ['loop3', 'normal walk (reference)', '0 %', '16.3 %', '18.3 %', '4', 'mapped, 1.96 cm end error'],
+      ['loop3 sparse', 'markers 0, 2, 4, 6, 8 only', '0 %', '16.3 %', '18.3 %', '2', 'mapped, 1.95 cm'],
+      ['hard1', 'fast walking (about 2× pace)', '0 %', '14.4 %', '23.8 %', '3', 'mapped, 2.39 cm'],
+      ['loss1', 'no marker for 9.0 s', '0 %', '18.5 %', '40.4 %', '4', 'mapped, 2.24 cm'],
+      ['loop1', 'many head-on (ambiguous) views', '0 %', '51.1 %', '42.9 %', '2', 'no loop closure before the fix of section 6.6'],
+      ['loop2', 'ARKit interrupted before Start', '100 %', '—', '—', '—', '**failed**: no pose; app now refuses to start'],
+    ],
+    caption: 'Table 8. Failure rates. Refused: share of all detections of printed IDs that the rules of Table 3 refused (most are ambiguous head-on views, which still enter the graph as corners). Frames without an accepted marker include stretches facing away from the walls.',
+  }],
+  ['p', 'One recording in eight failed outright (loop2, 12.5 %), and it failed before acquisition, not in the estimator: ARKit was still relocalizing after an interruption and never returned a pose. The app now refuses to start in that state. Every other recording kept ARKit tracking on every frame, and every Optimize run converged. Fast walking did not raise the refusal rate (14.4 % against 16.3 % on the normal walk) and cost only one loop closure; what raises it is head-on viewing (loop1, 51 %), which the ambiguity resolution of section 5 then recovers.'],
+
+  ['h2', '9.6 Memory and power on the phone'],
+  ['p', 'The app samples its own memory footprint (`phys_footprint`, the figure iOS counts against an app and Xcode shows), the battery level, charging and the thermal state once a second while recording and while processing, and stores the summary with each session (`resources.json`) and each run (Results screen, `metrics.csv`). A measurement walk on battery (30.8 s, 308 frames, all tracked, 3 loop closures):'],
+  ['table', {
+    head: ['Phase', 'Duration', 'Memory, peak / mean', 'Battery', 'Thermal state, worst'],
+    widths: [0.22, 0.14, 0.24, 0.22, 0.18],
+    rows: [
+      ['Recording (ARKit, detection, live graph, writing images)', '30.8 s', '483 / 471 MB', '35 % → 35 %', 'fair'],
+      ['Optimize (detection, keyframes, pose graph)', '1.7 s', '510 / 502 MB', '35 % → 35 %', 'fair'],
+    ],
+    caption: 'Table 9. Resource use on the iPhone 15 (6 GB). The optimization itself took 81 ms (6 iterations); detection took 4.3 ms per frame.',
+  }],
+  ['p', 'Memory stays near 0.5 GB, most of it ARKit\'s session and the camera buffers; processing a session adds about 30 MB. iOS reports the battery level in 1 % steps, and the level did not change during the walk, so the energy use is below 1 % of the battery per 31 s; a longer walk is needed to put a number on it. The thermal state stayed "fair" (one step above nominal), as it does whenever ARKit is running.'],
+
   ['h1', '10. Discussion'],
   ['p', '**What the markers change.** A visual–inertial estimator observes roll, pitch and metric scale (from gravity and the accelerometer), but not absolute position and yaw: these four directions are unobservable, and their error grows with distance. A marker with a known pose makes all four observable at once, from a single detection. That is why the markers matter most where the run must be placed in a fixed frame: in the repeat run, one sighting followed by odometry ends 16.3 cm off, and continuing to use every sighting keeps it at 3.0 cm. In mapping mode the markers are unknown, so they cannot fix the absolute frame; they constrain the *relative* drift between two visits to the same marker. The loop-closure residuals (1–12 cm on loop3) measure exactly that drift, and the graph distributes it over the loop. Marker scale (the printed side) is a second, independent source of scale; on the anchoring run the camera-only map matched the tape to about 1 cm over 1.4 m, so the two scales agree.'],
   ['p', '**Why the closed-loop numbers do not separate.** ARKit\'s drift over 12–16 m in one well-textured room was 1.3–2.3 cm, at the resolution of the resting-spot reference (1–2 cm). The marker factors moved the trajectory by 6 cm on average (13 cm at most) on loop3, and the end error was 0.3 cm better there and 0.1–1.1 cm worse on loss1, hard1 and simple1. Those differences are within the reference\'s resolution, so we do not claim an improvement on closed walks. What the numbers do show is that the optimized end error is steady (1.96–2.39 cm on the resting-spot loops) while ARKit\'s varies more (1.26–2.30 cm). The simulation, where ARKit-like drift was 20–22 cm, shows what the factors do when there is drift to remove (3–5 cm).'],
@@ -235,6 +264,7 @@ const blocks = [
     'The live map and live relocalization run on the phone, but the device experiments used the offline relocalization of the processing screen; their on-device timing was not measured in a recording.',
     'The IMU is fused inside ARKit, not in our graph: our graph uses it for the gyro check and the dead-reckoning baseline. A tightly coupled estimator (IMU preintegration factors with velocity and bias states) would make the handout\'s full state x_{k} part of our optimization.',
     'The camera–IMU time offset is bounded ("no large offset") rather than measured precisely.',
+    'Power was measured only through the battery level (1 % steps) and the thermal state; over a 31 s walk the level did not move, so the energy per minute is bounded, not measured. iOS gives apps no power reading; Xcode\'s energy gauge or a longer walk would give one.',
     'One phone, one room, one day; the difficult condition tested was fast walking (and sparse markers), not poor lighting or occlusion.',
   ]],
 
@@ -260,7 +290,7 @@ const blocks = [
       ['Map view, live map, processing, diagnostics, results, survey screens', 'implemented'],
       ['Evaluation metrics and CSV export', 'implemented'],
     ],
-    caption: 'Table 8. Origin of each component.',
+    caption: 'Table 10. Origin of each component.',
   }],
   ['h1', 'Appendix B. Reproduction'],
   ['ul', [

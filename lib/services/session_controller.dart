@@ -11,6 +11,7 @@ import '../dataset/session_writer.dart';
 import '../slam/ar_pose.dart';
 import '../slam/slam_service.dart';
 import 'imu_service.dart';
+import 'resource_monitor.dart';
 
 /// Start / stop of one recording session.
 ///
@@ -18,7 +19,7 @@ import 'imu_service.dart';
 /// session folder through [SessionRecorder] (when a [SessionStore] is
 /// given; without one, e.g. in tests of the UI alone, nothing is saved).
 class SessionController extends ChangeNotifier {
-  SessionController({required this.imu, required this.slam, this.store, this._clock = DateTime.now}) {
+  SessionController({required this.imu, required this.slam, this.store, this.resources, this._clock = DateTime.now}) {
     imu.addListener(notifyListeners);
     slam.addListener(notifyListeners);
   }
@@ -26,6 +27,13 @@ class SessionController extends ChangeNotifier {
   final ImuService imu;
   final SlamService slam;
   final SessionStore? store;
+
+  /// Samples memory and battery while recording (null: not measured).
+  final ResourceMonitor? resources;
+
+  /// Memory and battery use of the last recording.
+  ResourceSummary? get lastResources => _lastResources;
+  ResourceSummary? _lastResources;
   final DateTime Function() _clock;
 
   bool _running = false;
@@ -113,6 +121,8 @@ class SessionController extends ChangeNotifier {
     _saveError = null;
     _lastSaved = null;
     _marks.clear();
+    _lastResources = null;
+    resources?.start();
     slam.onPose = _onPose;
     _startRecorder();
     if (slam.isReady) slam.startRecording();
@@ -147,9 +157,12 @@ class SessionController extends ChangeNotifier {
     _recorder = null;
     _saving = recorder != null;
     notifyListeners();
+    final usage = await resources?.stop();
+    _lastResources = usage;
     if (recorder == null) return null;
     try {
       final meta = await recorder.stop(settings: _settings);
+      if (usage != null) await writeRecordingResources(recorder.writer.directory, SessionFiles.resources, usage);
       _lastSaved = SessionEntry(recorder.writer.directory, meta);
       final error = recorder.writer.lastError;
       if (error != null) _saveError = 'Some images could not be saved: $error';
@@ -204,6 +217,7 @@ class SessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    resources?.stopTimer();
     slam.onPose = null;
     imu.removeListener(notifyListeners);
     slam.removeListener(notifyListeners);

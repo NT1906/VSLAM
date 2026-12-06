@@ -168,7 +168,20 @@ class _ResultsScreenState extends State<ResultsScreen> {
       if (rate != null)
         ('Detection', '${fmtNum(rate * 100, ' %')} of frames with a marker, ${fmtNum(m['detect_ms_mean'] as num?, ' ms')} per frame'),
       ('Optimization', '${fmtNum(m['optimization_ms'] as num, ' ms', 0)}, ${m['iterations']} iterations, ${m['gated']} gated'),
+      if (m['tracking_lost_rate_pct'] case final num t) ('Tracking lost', '${fmtNum(t, ' %')} of frames'),
+      if (m['detection_rejection_rate_pct'] case final num d) ('Detections refused', '${fmtNum(d, ' %')} of all detections'),
+      if (m['resources_recording'] case final Map<String, dynamic> u) ('While recording', _usage(u)),
+      if (m['resources_processing'] case final Map<String, dynamic> u) ('While processing', _usage(u)),
     ];
+  }
+
+  static String _usage(Map<String, dynamic> u) {
+    final bat = u['battery_used_pct'] as num?;
+    final perH = u['battery_pct_per_hour'] as num?;
+    return 'memory ${fmtNum(u['memory_peak_mb'] as num?, ' MB', 0)} peak, ${fmtNum(u['memory_mean_mb'] as num?, ' MB', 0)} mean; '
+        '${bat == null ? 'battery not measured (charging)' : 'battery −${fmtNum(bat, ' %', 0)}'}'
+        '${perH == null ? '' : ' (${fmtNum(perH, ' %/h', 0)})'} in ${fmtNum(u['duration_s'] as num?, ' s', 0)}; '
+        'thermal ${u['thermal_max_name']}';
   }
 
   Widget _comparisonTable() {

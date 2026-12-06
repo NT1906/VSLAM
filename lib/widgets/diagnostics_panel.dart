@@ -6,6 +6,7 @@ import '../dataset/session_store.dart';
 import '../services/imu_service.dart';
 import '../services/latest_results.dart';
 import '../services/live_mapping.dart';
+import '../services/resource_monitor.dart';
 import '../services/session_controller.dart';
 import '../slam/slam_service.dart';
 import 'periodic_rebuild.dart';
@@ -23,6 +24,19 @@ class DiagnosticsPanel extends StatefulWidget {
 class _DiagnosticsPanelState extends State<DiagnosticsPanel> {
   LatestResult? _alignment;
   LatestResult? _optimization;
+  ResourceSample? _usage;
+  bool _sampling = false;
+
+  /// Reads memory and power once per rebuild (the panel rebuilds about once
+  /// a second); the answer shows on the next rebuild.
+  void _sampleUsage() {
+    if (_sampling) return;
+    _sampling = true;
+    platformResources().then((m) {
+      _usage = ResourceSample.fromPlatform(m, 0);
+      _sampling = false;
+    });
+  }
 
   @override
   void initState() {
@@ -50,6 +64,7 @@ class _DiagnosticsPanelState extends State<DiagnosticsPanel> {
         final imu = context.read<ImuService>();
         final session = context.read<SessionController>();
         final live = _read<LiveMapping>(context);
+        _sampleUsage();
         final k = slam.lastIntrinsics;
         String f(double? v, [int d = 1]) => v == null ? '—' : v.toStringAsFixed(d);
         String vec(Vector3? v) => v == null ? '—' : '(${f(v.x, 2)}, ${f(v.y, 2)}, ${f(v.z, 2)})';
@@ -88,6 +103,16 @@ class _DiagnosticsPanelState extends State<DiagnosticsPanel> {
             ),
             ('Live graph', _liveGraph(live)),
           ],
+          ('Memory', _usage?.memoryMb == null ? '—' : '${f(_usage!.memoryMb, 0)} MB (app footprint)'),
+          (
+            'Power',
+            _usage == null
+                ? '—'
+                : 'battery ${_usage!.battery == null ? '—' : '${(_usage!.battery! * 100).round()} %'}'
+                    '${_usage!.charging ? ', charging' : ''}, thermal ${ResourceSummary.thermalName(_usage!.thermal)}'
+                    '${_usage!.lowPower ? ', Low Power Mode' : ''}',
+          ),
+          if (session.lastResources case final u?) ('Last recording', _usageText(u)),
           ('Time offset', _offset()),
           ('Last Optimize', _lastOptimize()),
           ('Device', '${session.device.model}, ${session.device.os}'),
@@ -154,6 +179,12 @@ class _DiagnosticsPanelState extends State<DiagnosticsPanel> {
     return '${m.keyframes.length} keyframes, ${n(inc.markers.length, 'marker')}, ${n(inc.loopClosures.length, 'loop closure')}; '
         '${last == null ? 'no re-optimization yet' : 'last re-optimization ${last.elapsedMs.toStringAsFixed(0)} ms, '
             '${last.iterations} iterations, final cost ${last.finalCost.toStringAsFixed(1)}'}';
+  }
+
+  static String _usageText(ResourceSummary u) {
+    final peak = u.peakMemoryMb == null ? '—' : '${u.peakMemoryMb!.toStringAsFixed(0)} MB';
+    final bat = u.batteryUsedPct == null ? 'battery not measured (charging)' : 'battery −${u.batteryUsedPct!.toStringAsFixed(0)} %';
+    return 'peak memory $peak, $bat in ${u.durationS.toStringAsFixed(0)} s, thermal ${ResourceSummary.thermalName(u.thermalMax)}';
   }
 
   String _offset() {

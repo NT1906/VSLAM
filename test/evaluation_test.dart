@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math_64.dart';
+import 'package:vslam/services/resource_monitor.dart';
 import 'package:vslam/core/se3.dart';
 import 'package:vslam/dataset/session_files.dart';
 import 'package:vslam/dataset/session_reader.dart';
@@ -253,12 +254,39 @@ void main() {
     expect(run.result.markers.keys.toSet(), keep);
     expect(run.label, contains('markers ${keep.join('+')}'));
     expect(run.label, isNot(contains(',')));
-    final m = await evaluateAndWrite(await SessionReader.read(dir), run);
+    // Memory and battery: the recording's from resources.json, the
+    // processing run's passed in.
+    await writeRecordingResources(
+      dir,
+      SessionFiles.resources,
+      ResourceSummary.of(const [
+        ResourceSample(tS: 0, memoryMb: 180, battery: 0.9),
+        ResourceSample(tS: 120, memoryMb: 220, battery: 0.89, thermal: 1),
+      ])!,
+    );
+    final processing = ResourceSummary.of(const [
+      ResourceSample(tS: 0, memoryMb: 300, battery: 0.89),
+      ResourceSample(tS: 2, memoryMb: 340, battery: 0.89),
+    ]);
+    final m = await evaluateAndWrite(await SessionReader.read(dir), run, processing: processing);
     expect(m.groundTruth, isNull);
     expect(m.trajectory('optimized')!.checkpoints, isEmpty);
+    expect(m.trackingLostRate, isNotNull);
+    expect(m.trackingLostRate, inInclusiveRange(0, 100));
     final rows = readMetricsCsvSync(dir);
     expect(rows.map((r) => r.metric), containsAll(['path_length', 'endpoint_gap', 'drift_per_metre', 'optimization_time']));
+    expect(rows.map((r) => r.metric), contains('tracking_lost_rate'));
     expect(rows.map((r) => r.metric), isNot(contains('checkpoint_error_rms')));
+    double v(String metric, String phase) => rows.firstWhere((r) => r.metric == metric && r.trajectory == phase).value;
+    expect(v('memory_peak', 'recording'), 220);
+    expect(v('battery_used', 'recording'), closeTo(1, 1e-9));
+    expect(v('battery_per_hour', 'recording'), closeTo(30, 1e-6));
+    expect(v('thermal_state_max', 'recording'), 1);
+    expect(v('memory_peak', 'processing'), 340);
+    expect(rows.where((r) => r.metric == 'battery_per_hour' && r.trajectory == 'processing'), isEmpty);
+    final json = readLatestMetricsSync(dir)!;
+    expect((json['resources_recording'] as Map)['memory_peak_mb'], 220);
+    expect((json['resources_processing'] as Map)['memory_peak_mb'], 340);
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets('results screen: latest run per trajectory and the comparison of runs', (tester) async {

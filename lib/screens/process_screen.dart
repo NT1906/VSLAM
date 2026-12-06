@@ -9,6 +9,7 @@ import '../estimation/session_optimizer.dart';
 import '../evaluation/ground_truth.dart';
 import '../evaluation/session_metrics.dart';
 import '../mapping/marker_map.dart';
+import '../services/resource_monitor.dart';
 import '../vision/aruco_detector.dart';
 import '../vision/session_detection.dart';
 
@@ -46,6 +47,15 @@ class _ProcessScreenState extends State<ProcessScreen> {
   String? _error;
   final _watch = Stopwatch();
 
+  /// Memory and battery while processing (handout section 9).
+  final _usage = ResourceMonitor();
+
+  @override
+  void dispose() {
+    _usage.stopTimer();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +78,7 @@ class _ProcessScreenState extends State<ProcessScreen> {
     _watch
       ..reset()
       ..start();
+    _usage.start();
     try {
       final root = widget.store.root;
       final calibration = await CalibrationResult.load(root);
@@ -111,11 +122,13 @@ class _ProcessScreenState extends State<ProcessScreen> {
           }
         },
       );
+      final usage = await _usage.stop();
       if (mounted) setState(() => _stage = 'Evaluating');
       final gt = _evalGt == null ? null : await GroundTruthStore(root).load(_evalGt!);
-      await evaluateAndWrite(widget.data, run, gt: gt);
+      await evaluateAndWrite(widget.data, run, gt: gt, processing: usage);
       if (mounted) Navigator.pop(context, run);
     } catch (e) {
+      _usage.stopTimer();
       if (mounted) {
         setState(() {
           _running = false;

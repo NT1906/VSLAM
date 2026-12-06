@@ -10,6 +10,7 @@
 ///   imu.csv           t_us, sensor, x, y, z
 ///   checkpoints.csv   t_us, name   (floor checkpoints marked while
 ///                     recording, WP8; only when some were marked)
+///   resources.json    memory and battery use while recording
 ///   results/          written by processing (later packages)
 /// ```
 ///
@@ -25,6 +26,9 @@ abstract final class SessionFiles {
   static const imu = 'imu.csv';
   static const results = 'results';
   static const checkpoints = 'checkpoints.csv';
+
+  /// Memory and battery use while recording (`resources.json`).
+  static const resources = 'resources.json';
 
   static const framesHeader = 'index,t_us,file,fx,fy,cx,cy,tracking_state,tx,ty,tz,qx,qy,qz,qw';
   static const posesHeader = 't_us,tx,ty,tz,qx,qy,qz,qw,tracking_state';

@@ -235,10 +235,11 @@ bullets(s, [
   'Four surveyed markers and a short anchoring walk',
   'Live map and live relocalization not timed on the device',
   'IMU fused inside ARKit, not in our graph: preintegration factors would add velocity and biases',
+  'Memory 0.48–0.51 GB; power only bounded (battery unchanged over a 31 s walk)',
   'One phone, one room; poor lighting and occlusion not tested',
 ], { x: 0.5, y: 1.2, w: 5.6, h: 3.9, fontSize: 14 });
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 6.5, y: 1.25, w: 3.0, h: 3.6, rectRadius: 0.08, fill: { color: HEX.light }, line: { color: HEX.light }, objectName: name('panel') });
-stat(s, 6.75, 1.4, 2.6, '152', 'automated tests, simulator with fixed thresholds', HEX.blue);
+stat(s, 6.75, 1.4, 2.6, '157', 'automated tests, simulator with fixed thresholds', HEX.blue);
 stat(s, 6.75, 3.05, 2.6, '8', 'device recordings in the dataset, each re-processable');
 
 // 16. Close

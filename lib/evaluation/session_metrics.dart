@@ -10,6 +10,7 @@ import '../dataset/session_reader.dart';
 import '../estimation/pose_graph.dart';
 import '../estimation/session_baselines.dart' show onlyMarkers;
 import '../estimation/session_optimizer.dart';
+import '../services/resource_monitor.dart';
 import '../vision/marker_observation.dart';
 import '../vision/session_detection.dart';
 import 'ground_truth.dart';
@@ -112,7 +113,37 @@ class RunMetrics {
     required this.gated,
     required this.checkpointVisits,
     this.markerGaps = const [],
+    this.framesTracked,
+    this.frameCount,
+    this.recordingResources,
+    this.processingResources,
   });
+
+  /// Saved frames with an ARKit pose, and all saved frames.
+  final int? framesTracked;
+  final int? frameCount;
+
+  /// Memory and battery use while recording (`resources.json`) and while
+  /// this run was processed; null when not measured (older recordings,
+  /// the Mac replay).
+  final ResourceSummary? recordingResources;
+  final ResourceSummary? processingResources;
+
+  /// Frames without an ARKit pose, % (tracking failure).
+  double? get trackingLostRate {
+    final n = frameCount, t = framesTracked;
+    return n == null || t == null || n == 0 ? null : (n - t) / n * 100;
+  }
+
+  /// Detections of printed IDs refused by the rules (blur, size, angle,
+  /// ambiguous, unknown ID) as a share of all detections, %.
+  double? get detectionRejectionRate {
+    final rej = rejectedDetections;
+    final acc = detection?['accepted_by_id'];
+    if (rej == null || acc is! Map) return null;
+    final a = acc.values.fold<int>(0, (s, v) => s + (v as num).toInt());
+    return a + rej == 0 ? null : rej / (a + rej) * 100;
+  }
 
   /// Run id: when it was evaluated (ISO 8601).
   final String run;
@@ -195,6 +226,12 @@ class RunMetrics {
         'iterations': iterations,
         'final_cost': finalCost,
         'gated': gated,
+        'frames': frameCount,
+        'frames_tracked': framesTracked,
+        'tracking_lost_rate_pct': trackingLostRate,
+        'detection_rejection_rate_pct': detectionRejectionRate,
+        'resources_recording': recordingResources?.toJson(),
+        'resources_processing': processingResources?.toJson(),
       };
 
   /// Rows of `metrics.csv` (`metricsCsvHeader`); a metric without a value
@@ -260,6 +297,20 @@ class RunMetrics {
     add('iterations', 'optimized', iterations, 'count');
     add('final_cost', 'optimized', finalCost, '');
     add('gated', 'optimized', gated, 'count');
+    add('tracking_lost_rate', 'frames', trackingLostRate, '%');
+    add('detection_rejection_rate', 'frames', detectionRejectionRate, '%');
+    void usage(String phase, ResourceSummary? u) {
+      if (u == null) return;
+      add('memory_peak', phase, u.peakMemoryMb, 'MB', u.samples);
+      add('memory_mean', phase, u.meanMemoryMb, 'MB', u.samples);
+      add('duration', phase, u.durationS, 's');
+      add('battery_used', phase, u.batteryUsedPct, '%');
+      add('battery_per_hour', phase, u.batteryPctPerHour, '%/h');
+      add('thermal_state_max', phase, u.thermalMax, '0-3');
+    }
+
+    usage('recording', recordingResources);
+    usage('processing', processingResources);
     return rows;
   }
 }
@@ -285,6 +336,8 @@ RunMetrics evaluateRun(
   GroundTruth? gt,
   Map<String, dynamic>? detectionSummary,
   DateTime? created,
+  ResourceSummary? recordingResources,
+  ResourceSummary? processingResources,
 }) {
   final b = run.baselines;
   final r = run.result;
@@ -396,6 +449,10 @@ RunMetrics evaluateRun(
       [for (final (t, p) in frames) (t, p.translation)],
       {for (final (t, m) in detections) if (m.accepted) t},
     ),
+    framesTracked: frames.length,
+    frameCount: data.frames.length,
+    recordingResources: recordingResources,
+    processingResources: processingResources,
   );
 }
 
@@ -423,7 +480,17 @@ Future<Map<String, dynamic>?> readDetectionSummary(Directory session) async {
 /// Evaluates [run] of the session [data] (against [gt] when given) and
 /// writes the metrics files; the processing screen calls this after
 /// Optimize.
-Future<RunMetrics> evaluateAndWrite(SessionData data, OptimizationRun run, {GroundTruth? gt, DateTime? created}) async {
+///
+/// [processing] is the memory and battery use measured while [run] was
+/// computed; the recording's own is read from the session's
+/// `resources.json`.
+Future<RunMetrics> evaluateAndWrite(
+  SessionData data,
+  OptimizationRun run, {
+  GroundTruth? gt,
+  DateTime? created,
+  ResourceSummary? processing,
+}) async {
   final detections = onlyMarkers(await readDetections(data.directory), null);
   final m = evaluateRun(
     data,
@@ -432,6 +499,8 @@ Future<RunMetrics> evaluateAndWrite(SessionData data, OptimizationRun run, {Grou
     gt: gt,
     detectionSummary: await readDetectionSummary(data.directory),
     created: created,
+    recordingResources: readRecordingResourcesSync(data.directory, SessionFiles.resources),
+    processingResources: processing,
   );
   await writeMetrics(data.directory, m);
   return m;
